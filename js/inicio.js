@@ -160,6 +160,18 @@ function applyHomepageSettings() {
   setText("#closing-text", texts.closing_text);
   setText("#closing-brand", texts.closing_brand);
   setText("#footer-description", texts.footer_description);
+  const socialConfig = config.social_links || {};
+  document.querySelectorAll('.social-links [data-social]').forEach(anchor => {
+    const key = anchor.dataset.social;
+    const item = socialConfig[key];
+    if (!item) { anchor.hidden = false; return; }
+    const href = String(item.url || '').trim();
+    let safeUrl = false;
+    try { const parsed = new URL(href); safeUrl = ['https:','http:'].includes(parsed.protocol); } catch {}
+    anchor.hidden = item.enabled === false || !safeUrl;
+    if (safeUrl) anchor.href = href;
+    else anchor.removeAttribute('href');
+  });
 
   const heroImage = document.querySelector(".intro-visual .visual-main img");
   if (heroImage) {
