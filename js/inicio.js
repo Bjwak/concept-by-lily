@@ -328,7 +328,7 @@ async function loadNewArrivals() {
       const available = variants.some(variant => variant.product_id === product.id && Number(variant.stock) > 0);
       const storeSlug = STORE_LINKS[product.store_id];
       if (!storeSlug) return "";
-      const href = `acceso/index.html?tienda=${encodeURIComponent(storeSlug)}`;
+      const href = `acceso/index.html?tienda=${encodeURIComponent(storeSlug)}&producto=${encodeURIComponent(product.id)}`;
       const picture = image?.image_path
         ? `<img src="${escapeHtml(imageUrl(image.image_path))}" alt="${escapeHtml(product.name)}" loading="lazy">`
         : `<div class="new-product-placeholder">Concept by Lily</div>`;
