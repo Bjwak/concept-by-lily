@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const supabase=createClient("https://ftzfsxcnfcqdmwhpardt.supabase.co","sb_publishable_eRUu-PSs6VrdbtHMET1AvQ_pkZ_WHUv");
-const cfg=window.CATALOG_CONFIG,$=id=>document.getElementById(id);
+const cfg=window.CATALOG_CONFIG || {},$=id=>document.getElementById(id);
 const requestedProductId=new URLSearchParams(window.location.search).get("producto");
 let products=[],categories=[],activeCategory="all",cart=new Map(),selection=new Map(),quickViewProductId=null,quickViewImageIndex=0,quickViewHistoryOpen=false;
 
@@ -168,33 +168,7 @@ function renderContactElements(){
   contact.href=`https://wa.me/${digits}`;
  }else if(contact){contact.remove();}
 }
-function sortCatalogCategories(list){
- const mode=catalogSettings.category_order_mode||"alphabetical_asc";
- const counts=new Map();
- products.forEach(product=>{if(product.category_id)counts.set(product.category_id,(counts.get(product.category_id)||0)+1)});
- const nameCompare=(a,b)=>String(a.name||"").localeCompare(String(b.name||""),"es",{sensitivity:"base"});
- const ordered=[...list];
- if(mode==="custom"){
-  const saved=Array.isArray(catalogSettings.category_order)?catalogSettings.category_order:[];
-  const position=new Map(saved.map((id,index)=>[id,index]));
-  ordered.sort((a,b)=>(position.has(a.id)?position.get(a.id):Number.MAX_SAFE_INTEGER)-(position.has(b.id)?position.get(b.id):Number.MAX_SAFE_INTEGER)||nameCompare(a,b));
- }else if(mode==="alphabetical_desc"){
-  ordered.sort((a,b)=>nameCompare(b,a));
- }else if(mode==="product_count_desc"){
-  ordered.sort((a,b)=>(counts.get(b.id)||0)-(counts.get(a.id)||0)||nameCompare(a,b));
- }else if(mode==="product_count_asc"){
-  ordered.sort((a,b)=>(counts.get(a.id)||0)-(counts.get(b.id)||0)||nameCompare(a,b));
- }else{
-  ordered.sort(nameCompare);
- }
- return ordered;
-}
-function renderCategories(){
- const buttons=['<button class="category-btn '+(activeCategory==="all"?"active":"")+'" data-category="all">Todos</button>'];
- categories.forEach(c=>buttons.push('<button class="category-btn '+(activeCategory===c.id?"active":"")+'" data-category="'+esc(c.id)+'">'+esc(c.name)+'</button>'));
- $("categoryNav").innerHTML=buttons.join("");
- $("categoryNav").querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderCategories();renderProducts()});
-}
+function renderCategories(){ $("categoryNav").innerHTML=[`<button class="category-btn ${activeCategory==="all"?"active":""}" data-category="all">Todos</button>`,...categories.map(c=>`<button class="category-btn ${activeCategory===c.id?"active":""}" data-category="${esc(c.id)}">${esc(c.name)}</button>`)].join("");$("categoryNav").querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderCategories();renderProducts()})}
 function options(p,k,s){const vals=[...new Set(p.variants.map(v=>attrs(v)[k]).filter(x=>x!=null).map(String))],color=isColorAttribute(k),colors=new Map(p.colors.map(c=>[norm(c.name),c]));return `<div class="variant-group"><span class="variant-label">${esc(k)}</span><div class="${color?"color-options":"value-options"}">${vals.map(val=>{const ok=p.variants.some(v=>Number(v.stock)>0&&matches(v,s,k,val)),sel=String(s[k]??"")===val,c=colors.get(norm(val));return `<button type="button" class="${color?"color-option":"value-option"} ${sel?"selected":""} ${ok?"":"sold-out"}" data-attr="${esc(k)}" data-val="${esc(val)}" ${ok?"":"disabled"} ${color?`style="--swatch:${esc(c?.hex_code||"#b9a5aa")}" title="${esc(val)}"`:""}>${color?'<span class="swatch"></span><span class="sr-only">'+esc(val)+'</span>':esc(val)}</button>`}).join("")}</div></div>`}
 function catalogCover(p){
  // Portada independiente de las galerías por color y variante.
@@ -399,9 +373,44 @@ async function trackOrder(){
 }
 const orderStatusLabels={pending_confirmation:"Pendiente de confirmación",confirmed:"Confirmado",preparing:"En preparación",ready_for_delivery:"Listo para entregar",in_transit:"En camino",delivered:"Entregado",cancelled_by_customer:"Cancelado por ti",cancelled_by_store:"Cancelado por la tienda",rejected:"Rechazado"};
 async function share(){try{if(!registeredOrder?.id||!$("invoiceArea").querySelector(".invoice-saved"))throw new Error("Primero registra el pedido para poder compartir su comprobante.");if(!window.html2canvas)throw Error("No se cargó html2canvas");const canvas=await html2canvas($("invoiceArea"),{backgroundColor:"#fff",scale:2}),blob=await new Promise(r=>canvas.toBlob(r,"image/png"));if(!blob)throw Error("No se generó la imagen");const file=new File([blob],"Pedido-Concept-by-Lily.png",{type:"image/png"});if(navigator.share&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:"Pedido Concept by Lily",text:"Hola, me gustaría realizar este pedido."});else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file.name;a.click();URL.revokeObjectURL(u);alert("La proforma se descargó. Puedes adjuntarla en WhatsApp.")}}catch(e){if(!String(e.message).toLowerCase().includes("cancel")){console.error(e);alert("No fue posible compartir la proforma.")}}}
+async function resolveCatalogStore(){
+ if(cfg.storeId){
+  const {data:configuredStore,error:storeError}=await supabase.from("stores").select("id,name,slug,is_active,catalog_enabled").eq("id",cfg.storeId).maybeSingle();
+  if(storeError)throw storeError;
+  if(!configuredStore||!configuredStore.is_active||configuredStore.catalog_enabled===false){
+   $("catalogMessage").textContent="Este catálogo no está disponible o fue desactivado.";
+   $("productsContainer").innerHTML='<div class="empty-state"><h2>Catálogo no disponible</h2><p>Esta tienda está inactiva o su catálogo fue deshabilitado.</p></div>';
+   return false;
+  }
+  cfg.storeSlug=configuredStore.slug;cfg.storeName=configuredStore.name;
+  return true;
+ }
+ const slug=new URLSearchParams(window.location.search).get("tienda");
+ let query=supabase.from("stores").select("id,name,slug,description,is_active,catalog_enabled").eq("is_active",true).eq("catalog_enabled",true).order("name");
+ if(slug)query=query.eq("slug",slug);
+ const {data,error}=slug?await query.maybeSingle():await query;
+ if(error)throw error;
+ if(slug){
+  if(!data){$("catalogMessage").textContent="Este catálogo no está disponible o fue desactivado.";$("productsContainer").innerHTML='<div class="empty-state"><h2>Catálogo no disponible</h2><p>Esta tienda está inactiva o su catálogo fue deshabilitado.</p></div>';return false;}
+  cfg.storeId=data.id;cfg.storeSlug=data.slug;cfg.storeName=data.name;
+  document.title=data.name+" | Concept by Lily";
+  const back=document.querySelector(".back-home");if(back){back.href="../";back.textContent="← Volver al inicio";}
+  return true;
+ }
+ const stores=data||[];
+ if(!stores.length){$("catalogMessage").textContent="Todavía no hay catálogos activos.";$("productsContainer").innerHTML='<div class="empty-state"><h2>No hay catálogos disponibles</h2><p>Vuelve más tarde para explorar las tiendas.</p></div>';return false;}
+ if(stores.length===1){cfg.storeId=stores[0].id;cfg.storeSlug=stores[0].slug;cfg.storeName=stores[0].name;return true;}
+ const container=$("productsContainer");
+ $("catalogMessage").textContent="";
+ $("categoryNav").hidden=true;$("productSearch").closest(".search-wrap").hidden=true;$("productCount").hidden=true;
+ document.querySelector(".cart")?.setAttribute("hidden","");
+ container.innerHTML='<section class="store-selector"><p class="eyebrow">CATÁLOGOS</p><h1>Elige una tienda</h1><p>Selecciona la colección que deseas explorar.</p><div class="store-selector-grid">'+stores.map(store=>'<a class="store-selector-card" href="?tienda='+encodeURIComponent(store.slug)+'"><strong>'+esc(store.name)+'</strong><span>'+esc(store.description||"Explorar catálogo")+'</span><b>Ver catálogo ↗</b></a>').join("")+'</div></section>';
+ return false;
+}
 async function load(){
  $("catalogMessage").textContent="Cargando catálogo…";
  try{
+  if(!await resolveCatalogStore())return;
   const settingsResult=await supabase.from("store_settings").select("settings").eq("store_id",cfg.storeId).maybeSingle();
   if(!settingsResult.error&&settingsResult.data?.settings)catalogSettings={...catalogSettings,...settingsResult.data.settings};
   else if(settingsResult.error)console.warn("Se utilizarán los ajustes predeterminados del catálogo:",settingsResult.error.message);
@@ -447,10 +456,8 @@ async function load(){
    visualAttributes:[...(visualByProduct.get(p.id)||[])],
    images:ir.data.filter(i=>i.product_id===p.id).map(i=>({...i,attributeValues:rulesByImage.get(i.id)||{}}))
   }));
-  // Mantener productos sin variantes activas en el catálogo permite abrir
-  // su ficha desde enlaces directos (por ejemplo, Recién llegados).
-  // Se mostrarán como no disponibles, sin habilitar compras sin stock.
-  categories=sortCatalogCategories(categories);
+  // Mantener productos sin variantes para permitir abrir fichas desde enlaces directos.
+  // Se muestran como no disponibles; esto no habilita compras sin stock.
   restoreCartDraft();renderCategories();renderProducts();renderCart();$("catalogMessage").textContent="";
   if(requestedProductId&&products.some(product=>product.id===requestedProductId))renderQuickView(requestedProductId);
  }catch(e){
