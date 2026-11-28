@@ -446,7 +446,10 @@ async function load(){
    colors:cor.data.filter(c=>c.product_id===p.id),
    visualAttributes:[...(visualByProduct.get(p.id)||[])],
    images:ir.data.filter(i=>i.product_id===p.id).map(i=>({...i,attributeValues:rulesByImage.get(i.id)||{}}))
-  })).filter(p=>p.variants.length);
+  }));
+  // Mantener productos sin variantes activas en el catálogo permite abrir
+  // su ficha desde enlaces directos (por ejemplo, Recién llegados).
+  // Se mostrarán como no disponibles, sin habilitar compras sin stock.
   categories=sortCatalogCategories(categories);
   restoreCartDraft();renderCategories();renderProducts();renderCart();$("catalogMessage").textContent="";
   if(requestedProductId&&products.some(product=>product.id===requestedProductId))renderQuickView(requestedProductId);
