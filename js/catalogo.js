@@ -167,7 +167,33 @@ function renderContactElements(){
   contact.href=`https://wa.me/${digits}`;
  }else if(contact){contact.remove();}
 }
-function renderCategories(){ $("categoryNav").innerHTML=[`<button class="category-btn ${activeCategory==="all"?"active":""}" data-category="all">Todos</button>`,...categories.map(c=>`<button class="category-btn ${activeCategory===c.id?"active":""}" data-category="${esc(c.id)}">${esc(c.name)}</button>`)].join("");$("categoryNav").querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderCategories();renderProducts()})}
+function sortCatalogCategories(list){
+ const mode=catalogSettings.category_order_mode||"alphabetical_asc";
+ const counts=new Map();
+ products.forEach(product=>{if(product.category_id)counts.set(product.category_id,(counts.get(product.category_id)||0)+1)});
+ const nameCompare=(a,b)=>String(a.name||"").localeCompare(String(b.name||""),"es",{sensitivity:"base"});
+ const ordered=[...list];
+ if(mode==="custom"){
+  const saved=Array.isArray(catalogSettings.category_order)?catalogSettings.category_order:[];
+  const position=new Map(saved.map((id,index)=>[id,index]));
+  ordered.sort((a,b)=>(position.has(a.id)?position.get(a.id):Number.MAX_SAFE_INTEGER)-(position.has(b.id)?position.get(b.id):Number.MAX_SAFE_INTEGER)||nameCompare(a,b));
+ }else if(mode==="alphabetical_desc"){
+  ordered.sort((a,b)=>nameCompare(b,a));
+ }else if(mode==="product_count_desc"){
+  ordered.sort((a,b)=>(counts.get(b.id)||0)-(counts.get(a.id)||0)||nameCompare(a,b));
+ }else if(mode==="product_count_asc"){
+  ordered.sort((a,b)=>(counts.get(a.id)||0)-(counts.get(b.id)||0)||nameCompare(a,b));
+ }else{
+  ordered.sort(nameCompare);
+ }
+ return ordered;
+}
+function renderCategories(){
+ const buttons=['<button class="category-btn '+(activeCategory==="all"?"active":"")+'" data-category="all">Todos</button>'];
+ categories.forEach(c=>buttons.push('<button class="category-btn '+(activeCategory===c.id?"active":"")+'" data-category="'+esc(c.id)+'">'+esc(c.name)+'</button>'));
+ $("categoryNav").innerHTML=buttons.join("");
+ $("categoryNav").querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;renderCategories();renderProducts()});
+}
 function options(p,k,s){const vals=[...new Set(p.variants.map(v=>attrs(v)[k]).filter(x=>x!=null).map(String))],color=isColorAttribute(k),colors=new Map(p.colors.map(c=>[norm(c.name),c]));return `<div class="variant-group"><span class="variant-label">${esc(k)}</span><div class="${color?"color-options":"value-options"}">${vals.map(val=>{const ok=p.variants.some(v=>Number(v.stock)>0&&matches(v,s,k,val)),sel=String(s[k]??"")===val,c=colors.get(norm(val));return `<button type="button" class="${color?"color-option":"value-option"} ${sel?"selected":""} ${ok?"":"sold-out"}" data-attr="${esc(k)}" data-val="${esc(val)}" ${ok?"":"disabled"} ${color?`style="--swatch:${esc(c?.hex_code||"#b9a5aa")}" title="${esc(val)}"`:""}>${color?'<span class="swatch"></span><span class="sr-only">'+esc(val)+'</span>':esc(val)}</button>`}).join("")}</div></div>`}
 function catalogCover(p){
  // Portada independiente de las galerías por color y variante.
@@ -420,6 +446,7 @@ async function load(){
    visualAttributes:[...(visualByProduct.get(p.id)||[])],
    images:ir.data.filter(i=>i.product_id===p.id).map(i=>({...i,attributeValues:rulesByImage.get(i.id)||{}}))
   })).filter(p=>p.variants.length);
+  categories=sortCatalogCategories(categories);
   restoreCartDraft();renderCategories();renderProducts();renderCart();$("catalogMessage").textContent="";
  }catch(e){
   console.error("Catalog load error",e);
