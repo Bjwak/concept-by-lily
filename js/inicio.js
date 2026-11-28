@@ -5,12 +5,8 @@ const supabase = createClient(
   "sb_publishable_eRUu-PSs6VrdbtHMET1AvQ_pkZ_WHUv"
 );
 
-const STORE_LINKS = {
-  "8c109c37-c8ed-4726-b950-24a453ba999b": "hombre",
-  "937fc539-9b4f-4f8f-a0d6-676408a5359a": "mujer",
-  "a6ebf309-4a7e-4a9a-9411-fa956e4d4349": "cosmeticos"
-};
-
+let STORE_LINKS = {};
+let storeRows = [];
 let activeStoreIds = null;
 let homepageSettings = null;
 
@@ -54,6 +50,15 @@ async function loadHomepageSettings() {
     homepageSettings = null;
   } else {
     homepageSettings = data?.settings || null;
+  }
+  if (homepageSettings?.homepage_enabled === false) {
+    const { data: directStores, error: storeError } = await supabase.from("stores")
+      .select("slug").eq("is_active", true).eq("catalog_enabled", true).order("homepage_order");
+    if (!storeError) {
+      const target = directStores?.length === 1 ? "?tienda=" + encodeURIComponent(directStores[0].slug) : "";
+      window.location.replace("catalogo/index.html" + target);
+      return;
+    }
   }
   applyHomepageSettings();
   document.body.classList.remove("homepage-config-loading");
@@ -187,24 +192,35 @@ function applyHomepageSettings() {
   }
 
   const cards = config.cards || {};
+  const grid = document.querySelector(".collection-grid");
+  const visibleStoreRows = storeRows.filter(store => store.is_active && store.catalog_enabled !== false && store.show_in_homepage === true);
+  if (grid) {
+    grid.innerHTML = visibleStoreRows.map((store, index) =>
+      '<a class="collection-card collection-card-dynamic" data-store-id="' + escapeHtml(store.id) + '" href="acceso/index.html?tienda=' + encodeURIComponent(store.slug) + '">' +
+      '<span class="card-number" data-card-number="' + String(index + 1).padStart(2, "0") + '"><i></i></span>' +
+      '<span class="card-content"><span class="card-title"></span><span class="card-action"><span aria-hidden="true">↗</span></span></span></a>'
+    ).join("");
+  }
   document.querySelectorAll(".collection-card[data-store-id]").forEach(card => {
     const storeId = card.dataset.storeId;
-    const slug = STORE_LINKS[storeId];
+    const store = storeRows.find(item => item.id === storeId);
+    const slug = store?.slug || STORE_LINKS[storeId];
     const cardConfig = cards[slug] || {};
-    card.hidden = !(visibleIds.has(storeId) && (activeStoreIds === null || activeStoreIds.has(storeId)));
+    card.hidden = !(store && store.is_active && store.catalog_enabled !== false && store.show_in_homepage === true);
     const title = card.querySelector(".card-title");
     const action = card.querySelector(".card-action");
     const number = card.querySelector(".card-number");
-    if (title) title.textContent = cardConfig.title || "";
+    if (title) title.textContent = store?.homepage_card_title || cardConfig.title || store?.name || "";
     if (action) {
       const arrow = action.querySelector("span");
-      action.textContent = (cardConfig.action || "") + " ";
+      action.textContent = (store?.homepage_card_action || cardConfig.action || "Explorar colección") + " ";
       if (arrow) action.append(arrow);
     }
-    if (number) number.textContent = (number.dataset.cardNumber ? number.dataset.cardNumber + " " : "") + (cardConfig.eyebrow || "");
+    if (number) number.textContent = (number.dataset.cardNumber ? number.dataset.cardNumber + " " : "") + (store?.homepage_card_eyebrow || cardConfig.eyebrow || store?.name || "");
     let cardImage = card.querySelector(".collection-card-image");
-    if (cardConfig.image_path) {
-      const url = imageUrl(cardConfig.image_path);
+    const imagePath = store?.homepage_image_path || cardConfig.image_path || "";
+    if (imagePath) {
+      const url = imageUrl(imagePath);
       if (url) {
         if (!cardImage) {
           cardImage = document.createElement("img");
@@ -231,19 +247,25 @@ function applyHomepageSettings() {
     }
   });
 
-  const grid = document.querySelector(".collection-grid");
   if (grid) {
     const visibleCards = [...grid.querySelectorAll(".collection-card")].filter(card => !card.hidden);
     const count = visibleCards.length;
-    const template = count <= 1 ? "one" : count === 2 ? "two" : "three";
+    const template = count <= 1 ? "one" : count === 2 ? "two" : count === 3 ? "three" : "grid";
     grid.dataset.template = template;
-    const layoutDefaults = { one: { primary: "cosmeticos" }, two: { left: "cosmeticos", right: "mujer" }, three: { left: "cosmeticos", right_top: "mujer", right_bottom: "hombre" } };
-    const layout = { ...layoutDefaults[template], ...(config.layout?.[template] || {}) };
-    const slotBySlug = new Map(Object.entries(layout).map(([slot, slug]) => [slug, slot]));
-    const slugById = new Map(Object.entries(STORE_LINKS).map(([id, slug]) => [id, slug]));
-    const order = template === "one" ? ["primary"] : template === "two" ? ["left", "right"] : ["left", "right_top", "right_bottom"];
-    visibleCards.forEach(card => { const slug = slugById.get(card.dataset.storeId); const slot = slotBySlug.get(slug) || order[0]; card.dataset.layoutPosition = slot; card.style.gridArea = slot; });
-    visibleCards.sort((a,b) => order.indexOf(a.dataset.layoutPosition) - order.indexOf(b.dataset.layoutPosition)).forEach(card => grid.appendChild(card));
+    if (template === "grid") {
+      grid.style.gridTemplateColumns = "repeat(auto-fit,minmax(260px,1fr))";
+      visibleCards.forEach(card => { card.dataset.layoutPosition = "auto"; card.style.gridArea = "auto"; });
+      visibleCards.sort((a,b) => (Number(storeRows.find(s=>s.id===a.dataset.storeId)?.homepage_order)||0) - (Number(storeRows.find(s=>s.id===b.dataset.storeId)?.homepage_order)||0)).forEach(card => grid.appendChild(card));
+    } else {
+      grid.style.gridTemplateColumns = "";
+      const layoutDefaults = { one: { primary: visibleStoreRows[0]?.slug }, two: { left: visibleStoreRows[0]?.slug, right: visibleStoreRows[1]?.slug }, three: { left: visibleStoreRows[0]?.slug, right_top: visibleStoreRows[1]?.slug, right_bottom: visibleStoreRows[2]?.slug } };
+      const layout = { ...layoutDefaults[template], ...(config.layout?.[template] || {}) };
+      const slotBySlug = new Map(Object.entries(layout).map(([slot, slug]) => [slug, slot]));
+      const slugById = new Map(storeRows.map(store => [store.id, store.slug]));
+      const order = template === "one" ? ["primary"] : template === "two" ? ["left", "right"] : ["left", "right_top", "right_bottom"];
+      visibleCards.forEach(card => { const slug = slugById.get(card.dataset.storeId); const slot = slotBySlug.get(slug) || order[0]; card.dataset.layoutPosition = slot; card.style.gridArea = slot; });
+      visibleCards.sort((a,b) => order.indexOf(a.dataset.layoutPosition) - order.indexOf(b.dataset.layoutPosition)).forEach(card => grid.appendChild(card));
+    }
   }
 
   const backgroundPath = config.background_image_path || "";
@@ -266,19 +288,22 @@ function applyHomepageSettings() {
 }
 
 async function loadStoreVisibility() {
-  const { data, error } = await supabase.from("stores").select("id,is_active");
+  const { data, error } = await supabase.from("stores")
+    .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
+    .order("homepage_order").order("name");
   if (error) {
     console.warn("No se pudo consultar el estado de las tiendas:", error.message);
     return null;
   }
-  activeStoreIds = new Set((data || []).filter(store => store.is_active).map(store => store.id));
+  storeRows = data || [];
+  STORE_LINKS = Object.fromEntries(storeRows.map(store => [store.id, store.slug]));
+  activeStoreIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false).map(store => store.id));
   applyHomepageSettings();
   const allLink = document.getElementById("allCollectionsLink");
-  const preferred = ["937fc539-9b4f-4f8f-a0d6-676408a5359a","a6ebf309-4a7e-4a9a-9411-fa956e4d4349","8c109c37-c8ed-4726-b950-24a453ba999b"];
-  const first = preferred.find(id => activeStoreIds.has(id));
+  const first = storeRows.find(store => activeStoreIds.has(store.id));
   if (allLink) {
     allLink.hidden = !first;
-    if (first) allLink.href = "acceso/index.html?tienda=" + encodeURIComponent(STORE_LINKS[first]);
+    if (first) allLink.href = "acceso/index.html?tienda=" + encodeURIComponent(first.slug);
   }
   return activeStoreIds;
 }
@@ -304,17 +329,22 @@ async function loadNewArrivals() {
 
   try {
     // La carga de tiendas se inicia en el bootstrap; si se demora, no bloqueamos las novedades.
+    const visibleHomepageIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false && store.show_in_homepage === true).map(store => store.id));
+    if (!visibleHomepageIds.size) {
+      message.textContent = "Muy pronto encontrarás aquí nuestros productos disponibles.";
+      return;
+    }
     const { data: products, error } = await supabase
       .from("products")
       .select("id, store_id, category_id, name, price, currency, created_at, is_archived")
+      .in("store_id", [...visibleHomepageIds])
       .eq("is_active", true)
       .eq("is_archived", false)
       .order("created_at", { ascending: false })
       .limit(24);
 
     if (error) throw error;
-    const visibleHomepageIds = new Set(Array.isArray(homepageSettings?.visible_store_ids) ? homepageSettings.visible_store_ids : Object.keys(STORE_LINKS));
-    const visibleProducts = (products || []).filter(product => (activeStoreIds === null || activeStoreIds.has(product.store_id)) && visibleHomepageIds.has(product.store_id));
+    const visibleProducts = (products || []).filter(product => activeStoreIds === null || activeStoreIds.has(product.store_id));
     const productIds = visibleProducts.map(product => product.id);
     if (!productIds.length) {
       message.textContent = "Muy pronto encontrarás aquí nuestros productos disponibles.";
