@@ -169,6 +169,7 @@ function applyHomepageSettings() {
     let safeUrl = false;
     try { const parsed = new URL(href); safeUrl = ['https:','http:'].includes(parsed.protocol); } catch {}
     anchor.hidden = item.enabled === false || !safeUrl;
+    anchor.style.display = anchor.hidden ? 'none' : '';
     if (safeUrl) anchor.href = href;
     else anchor.removeAttribute('href');
   });
