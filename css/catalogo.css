@@ -936,9 +936,9 @@ body.has-catalog-background{background-attachment:fixed!important;background-siz
 
 /* Botón Volver al inicio: mismo estilo visual de Beta */
 .site-header .back-home{
- position:absolute!important;
- z-index:2!important;
- top:16px!important;
+ position:fixed!important;
+ z-index:1598!important;
+ top:18px!important;
  left:18px!important;
  margin:0!important;
  padding:11px 17px!important;
@@ -956,9 +956,7 @@ body.has-catalog-background{background-attachment:fixed!important;background-siz
  transform:translateY(-2px)!important;
  background:#fffdf7!important;
 }
-@media(max-width:600px){
- .site-header .back-home{
-  top:11px!important;
+@media(max-width:600px){.site-header .back-home{position:fixed!important;top:10px!important;
   left:11px!important;
   padding:10px 13px!important;
   font-size:11px!important;
