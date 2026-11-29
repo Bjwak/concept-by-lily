@@ -1177,3 +1177,82 @@ body.homepage-config-loading main,body.homepage-config-loading .site-header,body
 .collection-card-image{z-index:0!important;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform-origin:center center}
 .collection-card:before{z-index:1!important}
 .collection-card .card-number,.collection-card .card-content,.collection-card .card-title,.collection-card .card-action{position:relative;z-index:2!important}
+
+/* Homepage custom 4/5 layouts and dynamic grid: match the Admin preview proportions. */
+.collection-grid[data-template="grid"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(12px,1.2vw,18px)!important}
+.collection-grid[data-template="grid"] .collection-card{grid-column:auto!important;grid-row:auto!important;min-height:0!important;aspect-ratio:2.6/1!important;padding:clamp(10px,1.8vw,24px)!important}
+.collection-grid[data-template="four"]{aspect-ratio:1.42/1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto!important;grid-template-areas:"top_left top_right" "bottom_left bottom_right"!important;gap:clamp(12px,1.2vw,18px)!important}
+.collection-grid[data-template="four"] .collection-card{grid-area:var(--store-layout-area)!important;grid-column:auto!important;grid-row:auto!important;min-height:0!important;aspect-ratio:1.42/1!important}
+.collection-grid[data-template="five"]{aspect-ratio:1.42/1!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;grid-template-rows:repeat(3,minmax(0,1fr))!important;grid-template-areas:"left_tall right_top" "left_tall right_bottom" "bottom_left bottom_right"!important;gap:clamp(12px,1.2vw,18px)!important}
+.collection-grid[data-template="five"] .collection-card{grid-area:var(--store-layout-area)!important;grid-column:auto!important;grid-row:auto!important;min-height:0!important;aspect-ratio:auto!important}
+.collection-card[data-layout-position="top_left"]{--store-layout-area:top_left}.collection-card[data-layout-position="top_right"]{--store-layout-area:top_right}.collection-card[data-layout-position="bottom_left"]{--store-layout-area:bottom_left}.collection-card[data-layout-position="bottom_right"]{--store-layout-area:bottom_right}.collection-card[data-layout-position="left_tall"]{--store-layout-area:left_tall}
+@media(max-width:760px){
+ .collection-grid[data-template="grid"]{grid-template-columns:minmax(0,1fr)!important}
+ .collection-grid[data-template="grid"] .collection-card{aspect-ratio:2.6/1!important}
+ .collection-grid[data-template="four"]{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"top_left" "top_right" "bottom_left" "bottom_right"!important}
+ .collection-grid[data-template="four"] .collection-card{aspect-ratio:2.6/1!important}
+ .collection-grid[data-template="five"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"left_tall" "right_top" "right_bottom" "bottom_left" "bottom_right"!important}
+ .collection-grid[data-template="five"] .collection-card{aspect-ratio:2.6/1!important}
+}
+
+
+/* Fix: five-store mosaic uses explicit coordinates on the public catalog. */
+.collection-grid[data-template="five"]{
+  display:grid!important;aspect-ratio:1.42/1!important;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  grid-template-areas:"left_tall right_top" "left_tall right_bottom" "bottom_left bottom_right"!important;
+  grid-auto-flow:row!important;gap:clamp(12px,1.2vw,18px)!important;
+}
+.collection-grid[data-template="five"] .collection-card{
+  position:relative!important;grid-area:auto!important;min-width:0!important;
+  min-height:0!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;
+}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="left_tall"]{grid-column:1!important;grid-row:1 / span 2!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="right_top"]{grid-column:2!important;grid-row:1!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="right_bottom"]{grid-column:2!important;grid-row:2!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="bottom_left"]{grid-column:1!important;grid-row:3!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="bottom_right"]{grid-column:2!important;grid-row:3!important}
+@media(max-width:760px){
+  .collection-grid[data-template="five"]{aspect-ratio:auto!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"left_tall" "right_top" "right_bottom" "bottom_left" "bottom_right"!important}
+  .collection-grid[data-template="five"] .collection-card{grid-column:1!important;grid-row:auto!important;aspect-ratio:2.6/1!important}
+}
+
+
+/* Five-store mosaic: featured card matches the two-store card dimensions.
+   The featured card spans a 2x2 block; the remaining four cards fill the
+   two right columns. All five card slots keep the same 1.42:1 ratio. */
+.collection-grid[data-template="five"]{
+  display:grid!important;
+  aspect-ratio:2.84/1!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-template-rows:repeat(2,minmax(0,1fr))!important;
+  grid-template-areas:"left_tall left_tall right_top right_bottom" "left_tall left_tall bottom_left bottom_right"!important;
+  grid-auto-flow:row!important;
+  gap:clamp(12px,1.2vw,18px)!important;
+}
+.collection-grid[data-template="five"] .collection-card{
+  min-width:0!important;
+  min-height:0!important;
+  width:auto!important;
+  height:auto!important;
+  aspect-ratio:1.42/1!important;
+}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="left_tall"]{grid-column:1 / span 2!important;grid-row:1 / span 2!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="right_top"]{grid-column:3!important;grid-row:1!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="right_bottom"]{grid-column:4!important;grid-row:1!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="bottom_left"]{grid-column:3!important;grid-row:2!important}
+.collection-grid[data-template="five"] .collection-card[data-layout-position="bottom_right"]{grid-column:4!important;grid-row:2!important}
+@media(max-width:760px){
+  .collection-grid[data-template="five"]{
+    aspect-ratio:auto!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto!important;
+    grid-template-areas:"left_tall" "right_top" "right_bottom" "bottom_left" "bottom_right"!important;
+  }
+  .collection-grid[data-template="five"] .collection-card{
+    grid-column:1!important;
+    grid-row:auto!important;
+    aspect-ratio:1.42/1!important;
+  }
+}
