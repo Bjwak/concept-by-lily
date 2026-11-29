@@ -10,10 +10,10 @@
 - La disponibilidad se calcula con el stock de la variante seleccionada.
 - El carrito prepara una proforma y conserva el flujo de compartir/descargar.
 
-## Tiendas configuradas
-- Mujer: `937fc539-9b4f-4f8f-a0d6-676408a5359a`
-- Cosméticos: `a6ebf309-4a7e-4a9a-9411-fa956e4d4349`
-- Hombre: `8c109c37-c8ed-4726-b950-24a453ba999b`
+## Tiendas y rutas
+- Las tiendas se administran desde el panel y se cargan dinámicamente por su slug.
+- Todas utilizan el acceso compartido `acceso/index.html?tienda=<slug>` y el catálogo compartido `catalogo/index.html?tienda=<slug>`.
+- No se deben crear carpetas HTML individuales por tienda.
 
 ## Requisitos de Supabase
 - Se usa la clave pública `sb_publishable_...` del proyecto ya configurado en el administrador. Nunca colocar `service_role` en el navegador.
@@ -27,10 +27,7 @@ Desde la carpeta raíz del proyecto, ejecuta en PowerShell:
 ```powershell
 npx.cmd --yes http-server -p 5500
 ```
-Abre `http://localhost:5500`. También puedes probar directamente:
-- `http://localhost:5500/mujer/`
-- `http://localhost:5500/cosmeticos/`
-- `http://localhost:5500/hombre/`
+Abre `http://localhost:5500`. Para probar una tienda, usa su slug en la ruta compartida, por ejemplo `http://localhost:5500/acceso/index.html?tienda=<slug>`.
 
 No abras los HTML con `file://`: los módulos JavaScript necesitan un servidor local.
 
