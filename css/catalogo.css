@@ -742,7 +742,7 @@ body.modal-open{overflow:hidden}
  background-repeat:no-repeat!important;
 }
 .site-header>img{display:none!important}
-.site-header .back-home{
+.back-home{
  position:absolute!important;
  z-index:2!important;
  top:14px!important;
@@ -751,7 +751,7 @@ body.modal-open{overflow:hidden}
 }
 @media(max-width:600px){
  .site-header{aspect-ratio:2.05/1!important;background-position:center!important}
- .site-header .back-home{top:10px!important;left:10px!important;padding:8px 11px!important;font-size:12px!important}
+ .back-home{top:10px!important;left:10px!important;padding:8px 11px!important;font-size:12px!important}
 }
 
 /* No conservar un banner heredado; el encabezado solo recibe una imagen de fondo del administrador. */
@@ -935,7 +935,7 @@ body.has-catalog-background{background-attachment:fixed!important;background-siz
 
 
 /* Botón Volver al inicio: mismo estilo visual de Beta */
-.site-header .back-home{
+.back-home{
  position:fixed!important;
  z-index:1598!important;
  top:18px!important;
@@ -952,11 +952,11 @@ body.has-catalog-background{background-attachment:fixed!important;background-siz
  text-decoration:none!important;
  transition:transform .2s,background .2s!important;
 }
-.site-header .back-home:hover{
+.back-home:hover{
  transform:translateY(-2px)!important;
  background:#fffdf7!important;
 }
-@media(max-width:600px){.site-header .back-home{position:fixed!important;top:10px!important;
+@media(max-width:600px){.back-home{position:fixed!important;top:10px!important;
   left:11px!important;
   padding:10px 13px!important;
   font-size:11px!important;
