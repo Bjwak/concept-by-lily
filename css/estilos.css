@@ -1178,6 +1178,7 @@ body.homepage-config-loading main,body.homepage-config-loading .site-header,body
 .collection-card:before{z-index:1!important}
 .collection-card .card-number,.collection-card .card-content,.collection-card .card-title,.collection-card .card-action{position:relative;z-index:2!important}
 
+
 /* Homepage custom 4/5 layouts and dynamic grid: match the Admin preview proportions. */
 .collection-grid[data-template="grid"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(12px,1.2vw,18px)!important}
 .collection-grid[data-template="grid"] .collection-card{grid-column:auto!important;grid-row:auto!important;min-height:0!important;aspect-ratio:2.6/1!important;padding:clamp(10px,1.8vw,24px)!important}
