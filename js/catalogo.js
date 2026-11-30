@@ -5,7 +5,7 @@ const requestedProductId=new URLSearchParams(window.location.search).get("produc
 let products=[],categories=[],activeCategory="all",cart=new Map(),selection=new Map(),quickViewProductId=null,quickViewImageIndex=0,quickViewHistoryOpen=false,cartRestoreFailed=false;
 
 let catalogSettings={brand_name:"Concept by Lily",whatsapp_number:"+505 8798 4118",show_prices:true,show_stock:true,show_out_of_stock:true,show_descriptions:true,accent_color:"",page_color:"",currency_code:"NIO",banner_path:null,banner_enabled:false,background_path:null,background_enabled:false,background_overlay:35};
-const cartStorageKey=()=> "concept-by-lily:cart:global";
+const cartStorageKey=()=> "concept-by-lily:cart:global:ftzfsxcnfcqdmwhpardt";
 function saveCartDraft(){
  if(cartRestoreFailed)return;
  try{
@@ -20,9 +20,13 @@ async function restoreCartDraft(){
   const globalRaw=localStorage.getItem(cartStorageKey());
   const entries=[];
   if(globalRaw){const saved=JSON.parse(globalRaw);if(saved.version===2&&Array.isArray(saved.items)){entries.push(...saved.items);if(saved.request_ids&&typeof saved.request_ids==="object")activeOrderRequestIds=new Map(Object.entries(saved.request_ids));}}
-  const legacyKey="concept-by-lily:cart:"+String(cfg.storeId||"default");
-  const legacyRaw=localStorage.getItem(legacyKey);
-  if(legacyRaw){const legacy=JSON.parse(legacyRaw);if(Array.isArray(legacy.items))entries.push(...legacy.items.map(item=>({...item,store_id:cfg.storeId,store_name:cfg.storeName,store_slug:cfg.storeSlug})));}
+  const legacyPrefix="concept-by-lily:cart:",legacyKeysToRemove=[];
+  const legacyKeys=[];for(let index=0;index<localStorage.length;index++){const key=localStorage.key(index);if(key&&key.startsWith(legacyPrefix)&&!key.startsWith(legacyPrefix+"global:"))legacyKeys.push(key);}
+  const legacyStoreIds=[...new Set(legacyKeys.map(key=>key.slice(legacyPrefix.length)).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))];
+  const {data:legacyStores,error:legacyStoreError}=legacyStoreIds.length?await supabase.from("stores").select("id").in("id",legacyStoreIds):{data:[],error:null};
+  if(legacyStoreError)throw legacyStoreError;
+  const validLegacyStoreIds=new Set((legacyStores||[]).map(store=>store.id));
+  for(const key of legacyKeys){const storeId=key.slice(legacyPrefix.length);if(!validLegacyStoreIds.has(storeId))continue;const legacyRaw=localStorage.getItem(key);if(!legacyRaw)continue;const legacy=JSON.parse(legacyRaw);if(Array.isArray(legacy.items)){entries.push(...legacy.items.map(item=>({...item,store_id:storeId})));legacyKeysToRemove.push(key);}}
   const merged=new Map();
   for(const entry of entries){const id=String(entry.variant_id||"");const quantity=Math.floor(Number(entry.quantity));if(!id||!Number.isFinite(quantity)||quantity<1)continue;const current=merged.get(id);merged.set(id,{...entry,variant_id:id,quantity:(current?.quantity||0)+quantity});}
   const unique=[...merged.values()];
@@ -48,7 +52,7 @@ async function restoreCartDraft(){
    cart.set(key,{key,variant_id:v.id,product_id:product.id,store_id:product.store_id,store_name:store?.name||entry.store_name||"Concept by Lily",store_slug:store?.slug||entry.store_slug||null,name:product.name,price:Number(pInfo.final),originalPrice:Number(pInfo.original),discounted:pInfo.active,currency:settings.currency_code||product.currency||"NIO",attributes:attrs(v),quantity:available,stock:Number(v.stock)});
    restored+=available;if(available<quantity)removed++;
   }
-  localStorage.removeItem(legacyKey);saveCartDraft();
+  legacyKeysToRemove.forEach(key=>localStorage.removeItem(key));saveCartDraft();
   if(restored)showCartToast("Recuperamos "+restored+" unidad"+(restored===1?"":"es")+" de tu carrito global.");
   if(removed)console.info("Se ajustaron artículos globales que ya no están disponibles o superaban el inventario.");
  }catch(e){cartRestoreFailed=true;console.warn("No se pudo recuperar el carrito global; se conservará el borrador local:",e)}
