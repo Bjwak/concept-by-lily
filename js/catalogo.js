@@ -441,7 +441,7 @@ async function renderStoreSwitcher(){
  const stores=activeStores||[];
  if(!stores.length)return;
  const nav=document.createElement("nav");nav.className="store-switcher";nav.setAttribute("aria-label","Navegación entre tiendas");
- nav.innerHTML='<span class="store-switcher-label">Explora</span><div class="store-switcher-links"><a class="store-switcher-link" href="./index.html"><span class="switcher-dot" aria-hidden="true"></span>Todas las tiendas</a>'+stores.map(store=>'<a class="store-switcher-link" href="?tienda='+encodeURIComponent(store.slug)+'"'+(store.slug===cfg.storeSlug?' aria-current="page"':'')+'><span class="switcher-dot" aria-hidden="true"></span>'+esc(store.name)+'</a>').join("")+'</div>';
+ nav.innerHTML='<span class="store-switcher-label">Explora</span><div class="store-switcher-links">'+stores.map(store=>'<a class="store-switcher-link" href="?tienda='+encodeURIComponent(store.slug)+'"'+(store.slug===cfg.storeSlug?' aria-current="page"':'')+'><span class="switcher-dot" aria-hidden="true"></span>'+esc(store.name)+'</a>').join("")+'</div>';
  const main=document.querySelector("main");if(main)main.insertAdjacentElement("beforebegin",nav);
 }
 async function resolveCatalogStore(){
