@@ -2,11 +2,12 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const supabase=createClient("https://ftzfsxcnfcqdmwhpardt.supabase.co","sb_publishable_eRUu-PSs6VrdbtHMET1AvQ_pkZ_WHUv");
 const cfg=window.CATALOG_CONFIG || {},$=id=>document.getElementById(id);
 const requestedProductId=new URLSearchParams(window.location.search).get("producto");
-let products=[],categories=[],activeCategory="all",cart=new Map(),selection=new Map(),quickViewProductId=null,quickViewImageIndex=0,quickViewHistoryOpen=false;
+let products=[],categories=[],activeCategory="all",cart=new Map(),selection=new Map(),quickViewProductId=null,quickViewImageIndex=0,quickViewHistoryOpen=false,cartRestoreFailed=false;
 
 let catalogSettings={brand_name:"Concept by Lily",whatsapp_number:"+505 8798 4118",show_prices:true,show_stock:true,show_out_of_stock:true,show_descriptions:true,accent_color:"",page_color:"",currency_code:"NIO",banner_path:null,banner_enabled:false,background_path:null,background_enabled:false,background_overlay:35};
 const cartStorageKey=()=> "concept-by-lily:cart:global";
 function saveCartDraft(){
+ if(cartRestoreFailed)return;
  try{
   const draft=[...cart.values()].map(item=>({variant_id:item.variant_id,store_id:item.store_id||cfg.storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",store_slug:item.store_slug||cfg.storeSlug||null,quantity:item.quantity}));
   if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft,request_ids:Object.fromEntries(activeOrderRequestIds||[])}));
@@ -14,6 +15,7 @@ function saveCartDraft(){
  }catch(e){console.warn("No se pudo guardar el carrito global:",e)}
 }
 async function restoreCartDraft(){
+ cartRestoreFailed=false;
  try{
   const globalRaw=localStorage.getItem(cartStorageKey());
   const entries=[];
@@ -49,7 +51,7 @@ async function restoreCartDraft(){
   localStorage.removeItem(legacyKey);saveCartDraft();
   if(restored)showCartToast("Recuperamos "+restored+" unidad"+(restored===1?"":"es")+" de tu carrito global.");
   if(removed)console.info("Se ajustaron artículos globales que ya no están disponibles o superaban el inventario.");
- }catch(e){console.warn("No se pudo recuperar el carrito global:",e)}
+ }catch(e){cartRestoreFailed=true;console.warn("No se pudo recuperar el carrito global; se conservará el borrador local:",e)}
 }
 function clearSavedCart(){
  if(!cart.size)return;
@@ -263,6 +265,7 @@ function showProductCardAdded(productId,variantQuantity){
  }
 }
 function add(id,sourceButton){
+ if(cartRestoreFailed){showCartToast("No pudimos recuperar tu carrito global. Recarga el catálogo antes de agregar productos.");return false}
  const p=products.find(x=>x.id===id),v=variant(p);if(!p||!v||Number(v.stock)<=0)return false;
  const key=p.id+":"+v.id,now=Date.now(),until=addCooldown.get(key)||0;
  if(now<until){showCartToast("Espera un instante para agregar otra unidad.");return false}
