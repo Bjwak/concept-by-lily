@@ -5,33 +5,51 @@ const requestedProductId=new URLSearchParams(window.location.search).get("produc
 let products=[],categories=[],activeCategory="all",cart=new Map(),selection=new Map(),quickViewProductId=null,quickViewImageIndex=0,quickViewHistoryOpen=false;
 
 let catalogSettings={brand_name:"Concept by Lily",whatsapp_number:"+505 8798 4118",show_prices:true,show_stock:true,show_out_of_stock:true,show_descriptions:true,accent_color:"",page_color:"",currency_code:"NIO",banner_path:null,banner_enabled:false,background_path:null,background_enabled:false,background_overlay:35};
-const cartStorageKey=()=> "concept-by-lily:cart:"+String(cfg.storeId||"default");
+const cartStorageKey=()=> "concept-by-lily:cart:global";
 function saveCartDraft(){
  try{
-  const draft=[...cart.values()].map(item=>({variant_id:item.variant_id,quantity:item.quantity}));
-  if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:1,updatedAt:Date.now(),items:draft}));
+  const draft=[...cart.values()].map(item=>({variant_id:item.variant_id,store_id:item.store_id||cfg.storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",store_slug:item.store_slug||cfg.storeSlug||null,quantity:item.quantity}));
+  if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft}));
   else localStorage.removeItem(cartStorageKey());
- }catch(e){console.warn("No se pudo guardar el carrito localmente:",e)}
+ }catch(e){console.warn("No se pudo guardar el carrito global:",e)}
 }
-function restoreCartDraft(){
+async function restoreCartDraft(){
  try{
-  const raw=localStorage.getItem(cartStorageKey());if(!raw)return;
-  const saved=JSON.parse(raw);if(saved.version!==1||!Array.isArray(saved.items))return;
+  const globalRaw=localStorage.getItem(cartStorageKey());
+  const entries=[];
+  if(globalRaw){const saved=JSON.parse(globalRaw);if(saved.version===2&&Array.isArray(saved.items))entries.push(...saved.items);}
+  const legacyKey="concept-by-lily:cart:"+String(cfg.storeId||"default");
+  const legacyRaw=localStorage.getItem(legacyKey);
+  if(legacyRaw){const legacy=JSON.parse(legacyRaw);if(Array.isArray(legacy.items))entries.push(...legacy.items.map(item=>({...item,store_id:cfg.storeId,store_name:cfg.storeName,store_slug:cfg.storeSlug})));}
+  const merged=new Map();
+  for(const entry of entries){const id=String(entry.variant_id||"");const quantity=Math.floor(Number(entry.quantity));if(!id||!Number.isFinite(quantity)||quantity<1)continue;const current=merged.get(id);merged.set(id,{...entry,variant_id:id,quantity:(current?.quantity||0)+quantity});}
+  const unique=[...merged.values()];
+  if(!unique.length){saveCartDraft();return;}
+  const variantIds=unique.map(item=>item.variant_id);
+  const {data:variants,error:variantError}=await supabase.from("product_variants").select("id,product_id,sku,attributes,stock,price_override,discount_mode,discount_type,discount_value,discount_starts_at,discount_ends_at,is_active").in("id",variantIds).eq("is_active",true);
+  if(variantError)throw variantError;
+  const variantRows=variants||[],productIds=[...new Set(variantRows.map(v=>v.product_id))];
+  const {data:productRows,error:productError}=productIds.length?await supabase.from("products").select("id,store_id,name,price,currency,is_active,is_archived,discount_type,discount_value,discount_starts_at,discount_ends_at").in("id",productIds).eq("is_active",true).eq("is_archived",false):{data:[],error:null};
+  if(productError)throw productError;
+  const productList=productRows||[],storeIds=[...new Set(productList.map(p=>p.store_id))];
+  const [storeResult,settingsResult]=await Promise.all([
+   storeIds.length?supabase.from("stores").select("id,name,slug,is_active").in("id",storeIds):Promise.resolve({data:[],error:null}),
+   storeIds.length?supabase.from("store_settings").select("store_id,settings").in("store_id",storeIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(storeResult.error)throw storeResult.error;if(settingsResult.error)throw settingsResult.error;
+  const variantById=new Map(variantRows.map(v=>[v.id,v])),productById=new Map(productList.map(p=>[p.id,p])),storeById=new Map((storeResult.data||[]).map(s=>[s.id,s])),settingsByStore=new Map((settingsResult.data||[]).map(s=>[s.store_id,s.settings||{}]));
   let restored=0,removed=0;
-  for(const entry of saved.items){
-   const product=products.find(p=>p.variants.some(v=>v.id===entry.variant_id));
-   const v=product?.variants.find(v=>v.id===entry.variant_id);
-   const quantity=Math.floor(Number(entry.quantity));
-   if(!product||!v||!Number.isFinite(quantity)||quantity<1||Number(v.stock)<1){removed++;continue}
-   const available=Math.min(quantity,Number(v.stock));
-   const pInfo=pricing(product,v),key=product.id+":"+v.id;
-   cart.set(key,{key,variant_id:v.id,name:product.name,price:Number(pInfo.final),originalPrice:Number(pInfo.original),discounted:pInfo.active,currency:currencyOf(product),attributes:attrs(v),quantity:available,stock:Number(v.stock)});
+  for(const entry of unique){
+   const v=variantById.get(entry.variant_id),product=v&&productById.get(v.product_id),store=product&&storeById.get(product.store_id),quantity=Math.floor(Number(entry.quantity));
+   if(!product||!v||!Number.isFinite(quantity)||quantity<1||Number(v.stock)<1){removed++;continue;}
+   const available=Math.min(quantity,Number(v.stock)),pInfo=pricing(product,v),key=product.id+":"+v.id,settings=settingsByStore.get(product.store_id)||{};
+   cart.set(key,{key,variant_id:v.id,product_id:product.id,store_id:product.store_id,store_name:store?.name||entry.store_name||"Concept by Lily",store_slug:store?.slug||entry.store_slug||null,name:product.name,price:Number(pInfo.final),originalPrice:Number(pInfo.original),discounted:pInfo.active,currency:settings.currency_code||product.currency||"NIO",attributes:attrs(v),quantity:available,stock:Number(v.stock)});
    restored+=available;if(available<quantity)removed++;
   }
-  saveCartDraft();
-  if(restored)showCartToast("Recuperamos "+restored+" unidad"+(restored===1?"":"es")+" de tu carrito.");
-  if(removed)console.info("Se ajustaron artículos guardados que ya no están disponibles o superaban el inventario.");
- }catch(e){console.warn("No se pudo recuperar el carrito guardado:",e)}
+  localStorage.removeItem(legacyKey);saveCartDraft();
+  if(restored)showCartToast("Recuperamos "+restored+" unidad"+(restored===1?"":"es")+" de tu carrito global.");
+  if(removed)console.info("Se ajustaron artículos globales que ya no están disponibles o superaban el inventario.");
+ }catch(e){console.warn("No se pudo recuperar el carrito global:",e)}
 }
 function clearSavedCart(){
  if(!cart.size)return;
@@ -252,7 +270,7 @@ function add(id,sourceButton){
  if(qty>Number(v.stock)){showCartToast("No hay más unidades disponibles.");return false}
  addCooldown.set(key,now+750);
  const pricingInfo=pricing(p,v);
- cart.set(key,{key,variant_id:v.id,name:p.name,price:Number(pricingInfo.final),originalPrice:Number(pricingInfo.original),discounted:pricingInfo.active,currency:currencyOf(p),attributes:attrs(v),quantity:qty,stock:Number(v.stock)});
+ cart.set(key,{key,variant_id:v.id,product_id:p.id,store_id:p.store_id||cfg.storeId,store_name:cfg.storeName||catalogSettings.brand_name||'Concept by Lily',store_slug:cfg.storeSlug||null,name:p.name,price:Number(pricingInfo.final),originalPrice:Number(pricingInfo.original),discounted:pricingInfo.active,currency:currencyOf(p),attributes:attrs(v),quantity:qty,stock:Number(v.stock)});
  renderCart();showProductCardAdded(p.id,qty);showCartToast("¡"+p.name+" agregado al carrito!");
  if(sourceButton){
   sourceButton.disabled=true;
@@ -481,7 +499,7 @@ async function load(){
   }));
   // Mantener productos sin variantes para permitir abrir fichas desde enlaces directos.
   // Se muestran como no disponibles; esto no habilita compras sin stock.
-  restoreCartDraft();renderCategories();renderProducts();renderCart();$("catalogMessage").textContent="";
+  await restoreCartDraft();renderCategories();renderProducts();renderCart();$("catalogMessage").textContent="";
   if(requestedProductId&&products.some(product=>product.id===requestedProductId))renderQuickView(requestedProductId);
  }catch(e){
   console.error("Catalog load error",e);
