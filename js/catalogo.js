@@ -297,7 +297,7 @@ function cartTotalsByStore(items){
  for(const item of items){const id=item.store_id||cfg.storeId;const group=groups.get(id)||{name:item.store_name||cfg.storeName||"Concept by Lily",currency:item.currency||"NIO",total:0};group.total+=Number(item.price||0)*Number(item.quantity||0);groups.set(id,group);}
  return [...groups.values()];
 }
-function formatCartTotals(items){return cartTotalsByStore(items).map(group=>esc(group.name)+": "+money(group.total,group.currency)).join(" · ");}
+function formatCartTotals(items){const groups=cartTotalsByStore(items);const total=groups.reduce((sum,group)=>sum+group.total,0);const currency=groups[0]?.currency||"NIO";return "Total completo: "+money(total,currency);}
 function renderCart(){
  saveCartDraft();const items=[...cart.values()];ensureCartFeedback();
  const quantity=items.reduce((sum,item)=>sum+item.quantity,0);
