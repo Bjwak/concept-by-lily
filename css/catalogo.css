@@ -1298,3 +1298,14 @@ body{font-family:'DM Sans',Arial,sans-serif;background:radial-gradient(ellipse a
  .store-switcher-links{gap:6px}
  .store-switcher-link{padding:8px 11px;font-size:12px}
 }
+
+
+/* Mantener la navegación de tiendas visible al recorrer el catálogo */
+.store-switcher{
+  position:sticky;
+  top:0;
+  z-index:80;
+  background:var(--page,#fff8fa);
+  box-shadow:0 6px 18px rgba(105,65,78,.08);
+  isolation:isolate;
+}
