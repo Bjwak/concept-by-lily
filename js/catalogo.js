@@ -10,7 +10,7 @@ function saveCartDraft(){
  if(cartRestoreFailed)return;
  try{
   const draft=[...cart.values()].map(item=>({variant_id:item.variant_id,store_id:item.store_id||cfg.storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",store_slug:item.store_slug||cfg.storeSlug||null,quantity:item.quantity}));
-  if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft,request_ids:Object.fromEntries(activeOrderRequestIds||[])}));
+  if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft,request_ids:Object.fromEntries(activeOrderRequestIds||[]),global_request_id:activeGlobalRequestId}));
   else localStorage.removeItem(cartStorageKey());
  }catch(e){console.warn("No se pudo guardar el carrito global:",e)}
 }
@@ -19,7 +19,7 @@ async function restoreCartDraft(){
  try{
   const globalRaw=localStorage.getItem(cartStorageKey());
   const entries=[];
-  if(globalRaw){const saved=JSON.parse(globalRaw);if(saved.version===2&&Array.isArray(saved.items)){entries.push(...saved.items);if(saved.request_ids&&typeof saved.request_ids==="object")activeOrderRequestIds=new Map(Object.entries(saved.request_ids));}}
+  if(globalRaw){const saved=JSON.parse(globalRaw);if(saved.version===2&&Array.isArray(saved.items)){entries.push(...saved.items);if(saved.request_ids&&typeof saved.request_ids==="object")activeOrderRequestIds=new Map(Object.entries(saved.request_ids));if(saved.global_request_id)activeGlobalRequestId=saved.global_request_id;}}
   const legacyPrefix="concept-by-lily:cart:",legacyKeysToRemove=[];
   const legacyKeys=[];for(let index=0;index<localStorage.length;index++){const key=localStorage.key(index);if(key&&key.startsWith(legacyPrefix)&&!key.startsWith(legacyPrefix+"global:"))legacyKeys.push(key);}
   const legacyStoreIds=[...new Set(legacyKeys.map(key=>key.slice(legacyPrefix.length)).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))];
@@ -321,31 +321,27 @@ function invoice(){
  $("invoiceArea").innerHTML='<div class="checkout-card"><h2>Carrito global</h2><p>Tu compra se registrará como un pedido independiente por cada tienda.</p><form id="checkoutForm" class="checkout-form"><label>Nombre completo<input name="customer_name" required minlength="2" maxlength="120"></label><label>Teléfono<input name="customer_phone" required minlength="8" maxlength="30"></label><label>Modalidad<select name="delivery_method"><option value="to_agree">Por coordinar</option><option value="pickup">Retiro</option><option value="delivery">Envío a domicilio</option></select></label><label>Dirección<textarea name="delivery_address" rows="2" maxlength="500"></textarea></label><label>Notas<textarea name="customer_notes" rows="2" maxlength="500"></textarea></label><label>Método de pago<select name="payment_method" required><option value="transfer">Transferencia</option><option value="cash">Efectivo</option></select></label><div class="checkout-summary"><strong>'+storeCount+' tienda(s) · '+items.length+' línea(s)</strong><span>'+formatCartTotals(items)+'</span></div><button type="submit" class="checkout-submit" id="submitOrder">Registrar pedidos</button><p id="checkoutMessage" role="status"></p></form></div>';
  $("invoiceModal").classList.add("open");$("checkoutForm").addEventListener("submit",registerOrder);
 }
-let activeOrderRequestIds=new Map(),registeredOrder=null;
+let activeOrderRequestIds=new Map(),activeGlobalRequestId=null,registeredOrder=null;
 async function registerOrder(e){
  e.preventDefault();const form=e.currentTarget,button=$("submitOrder"),message=$("checkoutMessage"),data=new FormData(form);button.disabled=true;button.textContent="Registrando…";message.textContent="";
  const items=[...cart.values()],customer={name:String(data.get("customer_name")).trim(),phone:String(data.get("customer_phone")).trim(),method:String(data.get("delivery_method")),payment:String(data.get("payment_method")||"cash"),address:String(data.get("delivery_address")||"").trim(),notes:String(data.get("customer_notes")||"").trim()};
- const groups=new Map();for(const item of items){const storeId=item.store_id||cfg.storeId;if(!storeId){message.textContent="Hay un producto sin tienda de origen. Actualiza el catálogo y vuelve a intentarlo.";button.disabled=false;button.textContent="Reintentar";return}const group=groups.get(storeId)||{store_id:storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",items:[]};group.items.push(item);groups.set(storeId,group);}
- const results=[],failures=[];
+ const orderItems=items.map(item=>({store_id:item.store_id||cfg.storeId,variant_id:item.variant_id,quantity:item.quantity}));
+ if(orderItems.some(item=>!item.store_id||!item.variant_id)){message.textContent="Hay un producto sin tienda o variante de origen. Actualiza el catálogo y vuelve a intentarlo.";button.disabled=false;button.textContent="Reintentar";return;}
  try{
-  for(const group of groups.values()){
-   const requestId=activeOrderRequestIds.get(group.store_id)||crypto.randomUUID();activeOrderRequestIds.set(group.store_id,requestId);saveCartDraft();
-   try{
-    const {data:result,error}=await supabase.rpc("create_public_order_with_payment",{p_store_id:group.store_id,p_client_request_id:requestId,p_customer_name:customer.name,p_customer_phone:customer.phone,p_delivery_method:customer.method,p_delivery_address:customer.address||null,p_customer_notes:customer.notes||null,p_items:group.items.map(i=>({variant_id:i.variant_id,quantity:i.quantity})),p_payment_method:customer.payment});
-    if(error)throw error;
-    results.push({...result,store_id:group.store_id,store_name:group.store_name,items:Array.isArray(result.items)?result.items:[]});
-   }catch(error){failures.push({store_name:group.store_name,message:error?.message||"No se pudo registrar"});}
-  }
-  if(failures.length){
-   const done=results.map(order=>order.store_name+" · pedido #"+order.order_number).join("; ");
-   message.textContent=(done?"Registrado: "+done+". ":"")+"Pendiente: "+failures.map(f=>f.store_name+" ("+f.message+")").join("; ")+". El carrito se conserva. Pulsa reintentar; los pedidos ya registrados no se duplicarán.";
-   button.disabled=false;button.textContent="Reintentar pedidos pendientes";return;
-  }
-  if(!results.length)throw new Error("No se registró ningún pedido.");
-  registeredOrder={id:results[0].order_id,number:results.map(order=>order.order_number).join(",")};
-  $("invoiceArea").innerHTML='<div class="invoice invoice-saved"><p class="invoice-kicker">PEDIDOS REGISTRADOS</p><h2>Concept by Lily</h2>'+results.map(order=>'<section class="global-order-receipt"><h3>'+esc(order.store_name)+'</h3><div class="invoice-order-number">Pedido #'+esc(order.order_number)+'</div><p>Estado: Pendiente de confirmación</p><p>Pago: '+esc(customer.payment==="transfer"?"Transferencia":"Efectivo")+'</p><p>Entrega: '+esc(({pickup:"Retiro",delivery:"Envío a domicilio",to_agree:"Por coordinar"})[customer.method])+'</p>'+(customer.address?'<p>Dirección: '+esc(customer.address)+'</p>':'')+'<hr>'+order.items.map(item=>'<div class="invoice-line"><strong>'+esc(item.product_name||"Producto")+'</strong><small>'+Object.entries(item.attributes||{}).map(([k,v])=>esc(k)+": "+esc(v)).join(" · ")+'</small><span>'+Number(item.quantity)+' × '+money(item.unit_price,item.currency||order.currency)+' = '+money(Number(item.unit_price)*Number(item.quantity),item.currency||order.currency)+'</span></div>').join("")+'<hr><h2 class="invoice-total">Total: '+money(Number(order.total||0),order.currency||"NIO")+'</h2></section>').join("")+'</div>';
-  $("shareInvoice").hidden=false;$("shareInvoice").disabled=false;cart.clear();activeOrderRequestIds.clear();renderCart();
- }catch(err){console.error(err);message.textContent=err.message||"No fue posible registrar los pedidos.";button.disabled=false;button.textContent="Reintentar registro";}
+  activeGlobalRequestId=activeGlobalRequestId||crypto.randomUUID();saveCartDraft();
+  const {data:result,error}=await supabase.rpc("create_global_public_order",{
+   p_client_request_id:activeGlobalRequestId,p_customer_name:customer.name,p_customer_phone:customer.phone,
+   p_delivery_method:customer.method,p_delivery_address:customer.address||null,p_customer_notes:customer.notes||null,
+   p_payment_method:customer.payment,p_items:orderItems,p_store_request_ids:Object.fromEntries(activeOrderRequestIds)
+  });
+  if(error)throw error;
+  const orders=Array.isArray(result?.orders)?result.orders:[];
+  if(!result?.global_order_id||!orders.length)throw new Error("El servidor no devolvió el pedido global completo.");
+  registeredOrder={id:result.global_order_id,number:result.global_order_number};
+  const currencyTotals=Object.entries(result.totals_by_currency||{}).map(([currency,total])=>money(total,currency)).join(" · ");
+  $("invoiceArea").innerHTML='<div class="invoice invoice-saved"><p class="invoice-kicker">COMPRA REGISTRADA</p><h2>Concept by Lily</h2><div class="invoice-order-number">Pedido global #'+esc(result.global_order_number)+'</div><p>Tu compra se registró en un solo pedido. Cada tienda conserva su número interno.</p>'+orders.map(order=>'<section class="global-order-receipt"><h3>'+esc(order.store_name||"Tienda")+'</h3><div class="invoice-order-number">Pedido de tienda #'+esc(order.order_number)+'</div>'+order.items.map(item=>'<div class="invoice-line"><strong>'+(item.store_name?"["+esc(item.store_name)+" · Pedido #"+esc(item.store_order_number||"")+"] ":"")+esc(item.product_name||"Producto")+'</strong><small>'+Object.entries(item.attributes||{}).map(([k,v])=>esc(k)+": "+esc(v)).join(" · ")+'</small><span>'+Number(item.quantity)+' × '+money(item.unit_price,item.currency||order.currency)+' = '+money(Number(item.unit_price)*Number(item.quantity),item.currency||order.currency)+'</span></div>').join("")+'<p class="store-subtotal">Subtotal de '+esc(order.store_name||"tienda")+': '+money(Number(order.total||0),order.currency||"NIO")+'</p></section>').join("")+'<hr><h2 class="invoice-total">Total completo: '+currencyTotals+'</h2></div>';
+  $("shareInvoice").hidden=false;$("shareInvoice").disabled=false;cart.clear();activeOrderRequestIds.clear();activeGlobalRequestId=null;renderCart();
+ }catch(err){console.error(err);message.textContent=err.message||"No fue posible registrar la compra.";button.disabled=false;button.textContent="Reintentar registro";}
 }
 function normalizeTrackingPhone(value){
  let digits=String(value||"").replace(/\D/g,"");
