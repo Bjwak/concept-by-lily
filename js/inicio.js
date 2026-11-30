@@ -347,7 +347,7 @@ async function loadStoreVisibility() {
   const first = storeRows.find(store => activeStoreIds.has(store.id));
   if (allLink) {
     allLink.hidden = !first;
-    if (first) allLink.href = "acceso/index.html?tienda=" + encodeURIComponent(first.slug);
+    if (first) allLink.href = "catalogo/index.html";
   }
   return activeStoreIds;
 }
