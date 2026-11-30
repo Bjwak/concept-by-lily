@@ -9,7 +9,7 @@ const cartStorageKey=()=> "concept-by-lily:cart:global";
 function saveCartDraft(){
  try{
   const draft=[...cart.values()].map(item=>({variant_id:item.variant_id,store_id:item.store_id||cfg.storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",store_slug:item.store_slug||cfg.storeSlug||null,quantity:item.quantity}));
-  if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft}));
+  if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft,request_ids:Object.fromEntries(activeOrderRequestIds||[])}));
   else localStorage.removeItem(cartStorageKey());
  }catch(e){console.warn("No se pudo guardar el carrito global:",e)}
 }
@@ -17,7 +17,7 @@ async function restoreCartDraft(){
  try{
   const globalRaw=localStorage.getItem(cartStorageKey());
   const entries=[];
-  if(globalRaw){const saved=JSON.parse(globalRaw);if(saved.version===2&&Array.isArray(saved.items))entries.push(...saved.items);}
+  if(globalRaw){const saved=JSON.parse(globalRaw);if(saved.version===2&&Array.isArray(saved.items)){entries.push(...saved.items);if(saved.request_ids&&typeof saved.request_ids==="object")activeOrderRequestIds=new Map(Object.entries(saved.request_ids));}}
   const legacyKey="concept-by-lily:cart:"+String(cfg.storeId||"default");
   const legacyRaw=localStorage.getItem(legacyKey);
   if(legacyRaw){const legacy=JSON.parse(legacyRaw);if(Array.isArray(legacy.items))entries.push(...legacy.items.map(item=>({...item,store_id:cfg.storeId,store_name:cfg.storeName,store_slug:cfg.storeSlug})));}
@@ -322,7 +322,7 @@ async function registerOrder(e){
  const results=[],failures=[];
  try{
   for(const group of groups.values()){
-   const requestId=activeOrderRequestIds.get(group.store_id)||crypto.randomUUID();activeOrderRequestIds.set(group.store_id,requestId);
+   const requestId=activeOrderRequestIds.get(group.store_id)||crypto.randomUUID();activeOrderRequestIds.set(group.store_id,requestId);saveCartDraft();
    try{
     const {data:result,error}=await supabase.rpc("create_public_order_with_payment",{p_store_id:group.store_id,p_client_request_id:requestId,p_customer_name:customer.name,p_customer_phone:customer.phone,p_delivery_method:customer.method,p_delivery_address:customer.address||null,p_customer_notes:customer.notes||null,p_items:group.items.map(i=>({variant_id:i.variant_id,quantity:i.quantity})),p_payment_method:customer.payment});
     if(error)throw error;
