@@ -343,12 +343,6 @@ async function loadStoreVisibility() {
   STORE_LINKS = Object.fromEntries(storeRows.map(store => [store.id, store.slug]));
   activeStoreIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false).map(store => store.id));
   applyHomepageSettings();
-  const allLink = document.getElementById("allCollectionsLink");
-  const first = storeRows.find(store => activeStoreIds.has(store.id));
-  if (allLink) {
-    allLink.hidden = !first;
-    if (first) allLink.href = "catalogo/index.html";
-  }
   return activeStoreIds;
 }
 
