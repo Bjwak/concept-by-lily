@@ -435,6 +435,15 @@ async function trackOrder(){
 }
 const orderStatusLabels={pending_confirmation:"Pendiente de confirmación",confirmed:"Confirmado",preparing:"En preparación",ready_for_delivery:"Listo para entregar",in_transit:"En camino",delivered:"Entregado",cancelled_by_customer:"Cancelado por ti",cancelled_by_store:"Cancelado por la tienda",rejected:"Rechazado"};
 async function share(){try{if(!registeredOrder?.id||!$("invoiceArea").querySelector(".invoice-saved"))throw new Error("Primero registra el pedido para poder compartir su comprobante.");if(!window.html2canvas)throw Error("No se cargó html2canvas");const canvas=await html2canvas($("invoiceArea"),{backgroundColor:"#fff",scale:2}),blob=await new Promise(r=>canvas.toBlob(r,"image/png"));if(!blob)throw Error("No se generó la imagen");const file=new File([blob],"Pedido-Concept-by-Lily.png",{type:"image/png"});if(navigator.share&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:"Pedido Concept by Lily",text:"Hola, me gustaría realizar este pedido."});else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file.name;a.click();URL.revokeObjectURL(u);alert("La proforma se descargó. Puedes adjuntarla en WhatsApp.")}}catch(e){if(!String(e.message).toLowerCase().includes("cancel")){console.error(e);alert("No fue posible compartir la proforma.")}}}
+async function renderStoreSwitcher(){
+ const {data:activeStores,error}=await supabase.from("stores").select("name,slug").eq("is_active",true).eq("catalog_enabled",true).order("name");
+ if(error){console.warn("No se pudo cargar la navegación de tiendas:",error.message);return;}
+ const stores=activeStores||[];
+ if(!stores.length)return;
+ const nav=document.createElement("nav");nav.className="store-switcher";nav.setAttribute("aria-label","Navegación entre tiendas");
+ nav.innerHTML='<span class="store-switcher-label">Explora</span><div class="store-switcher-links"><a class="store-switcher-link" href="./index.html"><span class="switcher-dot" aria-hidden="true"></span>Todas las tiendas</a>'+stores.map(store=>'<a class="store-switcher-link" href="?tienda='+encodeURIComponent(store.slug)+'"'+(store.slug===cfg.storeSlug?' aria-current="page"':'')+'><span class="switcher-dot" aria-hidden="true"></span>'+esc(store.name)+'</a>').join("")+'</div>';
+ const main=document.querySelector("main");if(main)main.insertAdjacentElement("beforebegin",nav);
+}
 async function resolveCatalogStore(){
  if(cfg.storeId){
   const {data:configuredStore,error:storeError}=await supabase.from("stores").select("id,name,slug,is_active,catalog_enabled").eq("id",cfg.storeId).maybeSingle();
@@ -496,6 +505,7 @@ async function load(){
  $("catalogMessage").textContent="Cargando catálogo…";
  try{
   if(!await resolveCatalogStore())return;
+  await renderStoreSwitcher();
   const settingsResult=await supabase.from("store_settings").select("settings").eq("store_id",cfg.storeId).maybeSingle();
   if(!settingsResult.error&&settingsResult.data?.settings)catalogSettings={...catalogSettings,...settingsResult.data.settings};
   else if(settingsResult.error)console.warn("Se utilizarán los ajustes predeterminados del catálogo:",settingsResult.error.message);
