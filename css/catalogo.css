@@ -1411,17 +1411,9 @@ body{font-family:'DM Sans',Arial,sans-serif;background:radial-gradient(ellipse a
   .global-order-receipt .store-subtotal{font-size:12px}
 }
 
-/* Mobile receipt: align product name and quantity to the right */
-@media(max-width:650px){
-  .global-order-receipt .invoice-line strong,
-  .global-order-receipt .invoice-line small{
-    text-align:right;
-  }
-}
-
-/* Receipt product copy aligns to the right even when the modal is narrow on desktop */
+/* Receipt: product name and quantity must stay left-aligned; price stays right */
 .global-order-receipt .invoice-line strong,
 .global-order-receipt .invoice-line small{
-  text-align:right !important;
-  justify-self:stretch;
+  text-align:left !important;
+  justify-self:start !important;
 }
