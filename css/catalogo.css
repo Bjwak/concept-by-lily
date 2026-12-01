@@ -1418,3 +1418,10 @@ body{font-family:'DM Sans',Arial,sans-serif;background:radial-gradient(ellipse a
     text-align:right;
   }
 }
+
+/* Receipt product copy aligns to the right even when the modal is narrow on desktop */
+.global-order-receipt .invoice-line strong,
+.global-order-receipt .invoice-line small{
+  text-align:right !important;
+  justify-self:stretch;
+}
