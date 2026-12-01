@@ -7,7 +7,7 @@ const supabase=createClient("https://ftzfsxcnfcqdmwhpardt.supabase.co","sb_publi
  const catalogUrl=new URL("../catalogo/index.html",window.location.href);
  catalogUrl.searchParams.set("tienda",slug);
  if(productId)catalogUrl.searchParams.set("producto",productId);
- const publicCatalogUrl=new URL("catalogo/index.html?tienda="+encodeURIComponent(slug)+(productId?"&producto="+encodeURIComponent(productId):""),"https://bjwak.github.io/concept-by-lily/");
+ const publicCatalogUrl=new URL(catalogUrl.href);
  const safeOpenWhatsApp=async()=>{
   const {data:store,error}=await supabase.from("stores").select("id,name,slug,is_active,catalog_enabled").eq("slug",slug).eq("is_active",true).eq("catalog_enabled",true).maybeSingle();
   if(error||!store){window.location.replace("../");return;}
