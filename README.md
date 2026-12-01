@@ -38,3 +38,11 @@ La base de datos quedó sin productos de prueba. Por eso los tres catálogos deb
 - El carrito genera una proforma local; no crea órdenes en la base de datos ni descuenta inventario.
 - Los cambios en el administrador aparecen al volver a cargar el catálogo. No se ha añadido sincronización en tiempo real.
 - No se modificó el proyecto del administrador ni el esquema de Supabase.
+
+## Publicación en Cloudflare Pages
+- Este repositorio es un sitio estático. Conectar la rama `main` mediante Git integration.
+- Build command: dejar vacío.
+- Build output directory: `.` (raíz del repositorio).
+- El enlace del catálogo que se envía por WhatsApp se genera desde el dominio actual. Así funciona tanto en GitHub Pages como en Cloudflare Pages sin dejar enlaces antiguos fijados.
+- Mantener GitHub Pages disponible como respaldo hasta validar portada, acceso por tienda, catálogo, imágenes, carrito y compartir proforma en Cloudflare.
+
