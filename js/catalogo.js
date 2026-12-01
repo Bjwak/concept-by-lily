@@ -233,6 +233,32 @@ function renderQuickView(id){
  body.querySelectorAll("[data-gallery-index]").forEach(b=>b.onclick=()=>{quickViewImageIndex=Number(b.dataset.galleryIndex);renderQuickView(id)});
  body.querySelector("[data-gallery-prev]")?.addEventListener("click",()=>{quickViewImageIndex=(quickViewImageIndex-1+images.length)%images.length;renderQuickView(id)});
  body.querySelector("[data-gallery-next]")?.addEventListener("click",()=>{quickViewImageIndex=(quickViewImageIndex+1)%images.length;renderQuickView(id)});
+  // Swipe horizontal en la galería táctil; se conserva el scroll vertical del modal.
+  const galleryMedia=body.querySelector(".quick-view-media");
+  if(galleryMedia&&images.length>1){
+   galleryMedia.style.touchAction="pan-y";
+   let swipeStartX=0,swipeStartY=0,swipeDeltaX=0,swipeTracking=false;
+   galleryMedia.addEventListener("touchstart",event=>{
+    if(event.touches.length!==1){swipeTracking=false;return;}
+    swipeStartX=event.touches[0].clientX;swipeStartY=event.touches[0].clientY;
+    swipeDeltaX=0;swipeTracking=false;
+   },{passive:true});
+   galleryMedia.addEventListener("touchmove",event=>{
+    if(event.touches.length!==1)return;
+    const dx=event.touches[0].clientX-swipeStartX,dy=event.touches[0].clientY-swipeStartY;
+    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.25)swipeTracking=true;
+    if(swipeTracking){swipeDeltaX=dx;event.preventDefault();}
+   },{passive:false});
+   galleryMedia.addEventListener("touchend",()=>{
+    if(swipeTracking&&Math.abs(swipeDeltaX)>=45){
+     quickViewImageIndex=swipeDeltaX<0?(quickViewImageIndex+1)%images.length:(quickViewImageIndex-1+images.length)%images.length;
+     renderQuickView(id);
+    }
+    swipeTracking=false;swipeDeltaX=0;
+   },{passive:true});
+   galleryMedia.addEventListener("touchcancel",()=>{swipeTracking=false;swipeDeltaX=0;},{passive:true});
+  }
+
  const mainImage=body.querySelector(".quick-view-main-image");
  if(mainImage){
   mainImage.setAttribute("tabindex","0");mainImage.setAttribute("role","button");mainImage.setAttribute("aria-label","Ampliar imagen del producto");
