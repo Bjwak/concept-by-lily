@@ -202,6 +202,24 @@ function catalogCover(p){
   [...p.images].sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0))[0]||null;
 }
 function card(p){const v=variant(p),stock=Number(v?.stock||0),off=!v||stock<=0,im=catalogCover(p);return `<article class="product-card ${off?"is-unavailable":""}" data-pid="${esc(p.id)}"><button type="button" class="product-card-open" data-open="${esc(p.id)}" aria-label="Ver detalles de ${esc(p.name)}"><div class="product-image-wrap">${im?`<img class="product-image" src="${esc(url(im.image_path))}" alt="${esc(p.name)}" loading="lazy">`:'<div class="image-placeholder">Imagen próximamente</div>'}</div><div class="product-content"><p class="product-category">${esc(p.category?.name||"")}</p><h2>${esc(p.name)}</h2>${catalogSettings.show_prices?`<div class="product-price">${priceMarkup(p,v)}</div>`:""}${catalogSettings.show_stock?`<div class="availability">${off?'<span class="stock-badge">AGOTADO</span>':`<span class="stock-note">${stock} disponible${stock===1?"":"s"}</span>`}</div>`:""}<span class="quick-view-hint">Ver detalles y opciones</span></div></button></article>`}
+function ensureImageLightboxStyles(){
+ if(document.getElementById("catalogImageLightboxStyles"))return;
+ const style=document.createElement("style");style.id="catalogImageLightboxStyles";
+ style.textContent=`.catalog-image-lightbox{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,12,16,.92);backdrop-filter:blur(5px);touch-action:pan-x pan-y}.catalog-image-lightbox[hidden]{display:none}.catalog-image-lightbox-image{display:block;max-width:96vw;max-height:92vh;width:auto;height:auto;object-fit:contain;cursor:zoom-in;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none}.catalog-image-lightbox-close{position:absolute;top:14px;right:16px;z-index:2;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:grid;place-items:center}.catalog-image-lightbox-close:focus-visible{outline:3px solid #fff;outline-offset:3px}.catalog-image-lightbox-caption{position:absolute;left:16px;right:16px;bottom:12px;text-align:center;color:rgba(255,255,255,.8);font:13px/1.4 system-ui,sans-serif;pointer-events:none}.quick-view-main-image{cursor:zoom-in}.catalog-image-lightbox-open{overflow:hidden!important}`;
+ document.head.appendChild(style);
+}
+function openCatalogImageLightbox(src,alt){
+ if(!src)return;
+ ensureImageLightboxStyles();
+ document.getElementById("catalogImageLightbox")?.remove();
+ const overlay=document.createElement("div");overlay.id="catalogImageLightbox";overlay.className="catalog-image-lightbox";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Vista ampliada de imagen");
+ overlay.innerHTML='<button type="button" class="catalog-image-lightbox-close" aria-label="Cerrar imagen ampliada">×</button><img class="catalog-image-lightbox-image" alt=""><p class="catalog-image-lightbox-caption">Toca fuera de la imagen o presiona Esc para cerrar. Puedes ampliar con los dedos en celular.</p>';
+ const image=overlay.querySelector("img");image.src=src;image.alt=alt||"Imagen ampliada del producto";
+ const close=()=>{overlay.remove();document.body.classList.remove("catalog-image-lightbox-open");};
+ overlay.querySelector("button").addEventListener("click",close);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+ document.body.appendChild(overlay);document.body.classList.add("catalog-image-lightbox-open");overlay.querySelector("button").focus();
+}
 function renderQuickView(id){
  const p=products.find(x=>x.id===id);if(!p)return;quickViewProductId=id;
  const s=chosen(p),v=variant(p),stock=Number(v?.stock||0),off=!v||stock<=0,images=galleryImages(p,v),im=images[Math.min(quickViewImageIndex,images.length-1)]||images[0],details=p.details&&typeof p.details==="object"?Object.entries(p.details).filter(([k,val])=>k!=="_variant_descriptions"&&String(k).trim()&&String(val??"").trim()):[],variantDescriptions=Array.isArray(p.details?._variant_descriptions)?p.details._variant_descriptions:[],matchedDescription=variantDescriptions.find(rule=>rule&&rule.attribute&&rule.value&&String(rule.description||"").trim()&&rulesMatchSelection({[rule.attribute]:rule.value},s)),activeDescription=String(matchedDescription?.description??p.description??"").trim();
@@ -214,6 +232,13 @@ function renderQuickView(id){
  body.querySelectorAll("[data-gallery-index]").forEach(b=>b.onclick=()=>{quickViewImageIndex=Number(b.dataset.galleryIndex);renderQuickView(id)});
  body.querySelector("[data-gallery-prev]")?.addEventListener("click",()=>{quickViewImageIndex=(quickViewImageIndex-1+images.length)%images.length;renderQuickView(id)});
  body.querySelector("[data-gallery-next]")?.addEventListener("click",()=>{quickViewImageIndex=(quickViewImageIndex+1)%images.length;renderQuickView(id)});
+ const mainImage=body.querySelector(".quick-view-main-image");
+ if(mainImage){
+  mainImage.setAttribute("tabindex","0");mainImage.setAttribute("role","button");mainImage.setAttribute("aria-label","Ampliar imagen del producto");
+  const openImage=()=>openCatalogImageLightbox(mainImage.currentSrc||mainImage.src,mainImage.alt);
+  mainImage.addEventListener("click",openImage);
+  mainImage.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openImage();}});
+ }
  body.querySelector("[data-modal-add]")?.addEventListener("click",e=>add(id,e.currentTarget));
 }
 function closeQuickView(fromPopState=false){const modal=$("quickViewModal");if(!modal.classList.contains("open"))return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open");quickViewProductId=null;if(quickViewHistoryOpen){quickViewHistoryOpen=false;if(!fromPopState)history.back();}}
@@ -557,7 +582,7 @@ async function load(){
   $("productsContainer").innerHTML='<div class="empty-state"><h2>No se pudo cargar la colección</h2><p>Verifica la conexión y la configuración de Supabase.</p></div>';
  }
 }
-$("quickViewClose").onclick=closeQuickView;$("quickViewModal").addEventListener("click",e=>{if(e.target.id==="quickViewModal")closeQuickView()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeQuickView()});window.addEventListener("popstate",()=>{if(quickViewHistoryOpen)closeQuickView(true)});
+$("quickViewClose").onclick=closeQuickView;$("quickViewModal").addEventListener("click",e=>{if(e.target.id==="quickViewModal")closeQuickView()});document.addEventListener("keydown",e=>{if(e.key==="Escape"){const lightbox=document.getElementById("catalogImageLightbox");if(lightbox){lightbox.remove();document.body.classList.remove("catalog-image-lightbox-open");e.stopPropagation();}else closeQuickView();}});window.addEventListener("popstate",()=>{if(quickViewHistoryOpen)closeQuickView(true)});
 // Sparkle Trail: mouse en escritorio y eventos táctiles nativos en móviles.
 const sparkleLastPoint=new WeakMap();
 const activeSparkleTouches=new Map();
