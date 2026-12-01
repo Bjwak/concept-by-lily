@@ -228,6 +228,34 @@ function renderQuickView(id){
  const activeImage=images[quickViewImageIndex]||images[0];
  const modal=$("quickViewModal"),body=$("quickViewBody");
  body.innerHTML=`<div class="quick-view-layout"><div class="quick-view-gallery"><div class="quick-view-media">${activeImage?`<img class="quick-view-main-image" src="${esc(url(activeImage.image_path))}" alt="${esc(p.name)}">`:'<div class="image-placeholder">Imagen próximamente</div>'}${images.length>1?`<button type="button" class="gallery-arrow gallery-prev" data-gallery-prev aria-label="Imagen anterior">‹</button><button type="button" class="gallery-arrow gallery-next" data-gallery-next aria-label="Imagen siguiente">›</button>`:""}</div>${images.length>1?`<div class="quick-view-thumbnails">${images.map((image,index)=>`<button type="button" class="quick-view-thumb ${index===quickViewImageIndex?"active":""}" data-gallery-index="${index}" aria-label="Ver imagen ${index+1}"><img src="${esc(url(image.image_path))}" alt=""></button>`).join("")}</div><p class="gallery-counter">${quickViewImageIndex+1} de ${images.length} imágenes</p>`:""}</div><div class="quick-view-info"><p class="product-category">${esc(p.category?.name||"")}</p><h2>${esc(p.name)}</h2>${catalogSettings.show_prices?`<div class="product-price">${priceMarkup(p,v)}</div>`:""}${catalogSettings.show_descriptions?`${activeDescription?`<section class="quick-view-description"><h3>Descripción</h3><p>${esc(activeDescription)}</p></section>`:""}${details.map(([k,val])=>`<section class="quick-view-detail"><h3>${esc(k)}</h3><p>${esc(val)}</p></section>`).join("")}`:""}<div class="quick-view-variants">${keys(p).map(k=>options(p,k,s)).join("")}</div>${catalogSettings.show_stock?`<div class="availability">${off?'<span class="stock-badge">AGOTADO</span>':`<span class="stock-note">${stock} disponible${stock===1?"":"s"}</span>`}</div>`:""}<button class="add-button" data-modal-add="${esc(p.id)}" ${off?"disabled":""}>${off?"No disponible":"Agregar al carrito"}</button></div></div>`;
+ // Galería ampliada vertical para leer imágenes informativas completas.
+ const mainGalleryImage=body.querySelector(".quick-view-main-image");
+ if(mainGalleryImage){
+  mainGalleryImage.style.cursor="zoom-in";
+  mainGalleryImage.title="Toca para ver todas las imágenes en tamaño ampliado";
+  mainGalleryImage.addEventListener("click",()=>{
+   let galleryStyle=document.getElementById("product-image-stack-style");
+   if(!galleryStyle){
+    galleryStyle=document.createElement("style");galleryStyle.id="product-image-stack-style";
+    galleryStyle.textContent=`.product-image-stack{position:fixed;inset:0;z-index:10050;background:#fff;color:#352b31;display:flex;flex-direction:column}.product-image-stack-head{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 18px;background:rgba(255,255,255,.94);border-bottom:1px solid #eadde1;backdrop-filter:blur(10px)}.product-image-stack-title{flex:1;min-width:0;font:600 14px/1.35 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.product-image-stack-counter{font:12px system-ui,sans-serif;color:#846f78;white-space:nowrap}.product-image-stack-close{border:1px solid #eadde1;background:#fff;border-radius:999px;width:42px;height:42px;font:26px/1 system-ui,sans-serif;color:#765361;cursor:pointer;flex-shrink:0}.product-image-stack-scroll{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;padding:64px 16px 24px;box-sizing:border-box}.product-image-stack-slide{min-height:calc(100svh - 88px);display:flex;align-items:center;justify-content:center;scroll-snap-align:start;padding:12px 0 24px;box-sizing:border-box}.product-image-stack-slide img{display:block;width:auto;height:auto;max-width:min(100%,1200px);max-height:none;object-fit:contain}.product-image-stack-hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;font:12px system-ui,sans-serif;color:#846f78;pointer-events:none}@media(max-width:700px){.product-image-stack-head{padding:10px 12px}.product-image-stack-scroll{padding:60px 0 12px}.product-image-stack-slide{min-height:calc(100svh - 72px);padding:8px 0 16px}.product-image-stack-slide img{width:100%;max-width:100%}.product-image-stack-hint{display:none}}`;
+    document.head.appendChild(galleryStyle);
+   }
+   const overlay=document.createElement("div");overlay.className="product-image-stack";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Galería ampliada de imágenes");
+   overlay.innerHTML=`<div class="product-image-stack-head"><span class="product-image-stack-title">${esc(p.name)}</span><span class="product-image-stack-counter" data-stack-counter>${quickViewImageIndex+1} / ${images.length}</span><button type="button" class="product-image-stack-close" aria-label="Cerrar galería">×</button></div><div class="product-image-stack-scroll" data-stack-scroll>${images.map((image,index)=>`<section class="product-image-stack-slide" data-stack-slide="${index}"><img src="${esc(url(image.image_path))}" alt="${esc(p.name)} - imagen ${index+1}" loading="${index>quickViewImageIndex?"lazy":"eager"}"></section>`).join("")}</div><div class="product-image-stack-hint">Desliza hacia arriba o abajo para recorrer las imágenes</div>`;
+   const closeStack=()=>{overlay.remove();document.removeEventListener("keydown",stackKeydown);};
+   const stackKeydown=event=>{if(event.key==="Escape")closeStack();};
+   overlay.querySelector(".product-image-stack-close").addEventListener("click",closeStack);
+   overlay.addEventListener("click",event=>{if(event.target===overlay)closeStack();});
+   document.body.appendChild(overlay);document.addEventListener("keydown",stackKeydown);
+   const stackScroll=overlay.querySelector("[data-stack-scroll]"),stackSlides=[...overlay.querySelectorAll("[data-stack-slide]")];
+   stackSlides[quickViewImageIndex]?.scrollIntoView({block:"start"});
+   if("IntersectionObserver" in window){
+    const stackObserver=new IntersectionObserver(entries=>{const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];if(visible)overlay.querySelector("[data-stack-counter]").textContent=(Number(visible.target.dataset.stackSlide)+1)+" / "+images.length;},{root:stackScroll,threshold:[.15,.4,.7]});
+    stackSlides.forEach(slide=>stackObserver.observe(slide));
+   }
+  });
+ }
+
  if(!quickViewHistoryOpen){history.pushState({...history.state,conceptQuickView:true},"",location.href);quickViewHistoryOpen=true;}modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");
  body.querySelectorAll("[data-attr]").forEach(b=>b.onclick=()=>{chosen(p)[b.dataset.attr]=b.dataset.val;quickViewImageIndex=0;renderQuickView(id)});
  body.querySelectorAll("[data-gallery-index]").forEach(b=>b.onclick=()=>{quickViewImageIndex=Number(b.dataset.galleryIndex);renderQuickView(id)});
