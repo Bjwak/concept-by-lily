@@ -1417,3 +1417,11 @@ body{font-family:'DM Sans',Arial,sans-serif;background:radial-gradient(ellipse a
   text-align:left !important;
   justify-self:start !important;
 }
+
+/* Variantes agotadas: se pueden seleccionar para consultar el nombre, pero no comprar */
+.value-option.sold-out{opacity:.78;text-decoration:none;cursor:pointer;background:#fff2f2;color:#a63b46;border-color:#e6aab1}
+.variant-stock-soldout{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:5px;background:#b4233d;color:#fff;font-size:9px;font-weight:800;letter-spacing:.03em;text-decoration:none;vertical-align:middle}
+.color-option.sold-out{opacity:.7;filter:grayscale(.75);cursor:pointer;border:2px dashed #b4233d;position:relative}
+.color-option.sold-out::after{content:'×';position:absolute;inset:0;display:grid;place-items:center;color:#b4233d;font-size:25px;font-weight:900;text-shadow:0 1px 2px #fff}
+.selected-color-label{margin:10px 0 0;padding:9px 12px;border-radius:9px;background:#fff3f6;border:1px solid #ead0d9;color:#7d4a5d;font-size:13px;line-height:1.4}
+.selected-color-label strong{color:#9e4f6b;font-weight:800}
