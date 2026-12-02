@@ -40,9 +40,8 @@ La base de datos quedó sin productos de prueba. Por eso los tres catálogos deb
 - No se modificó el proyecto del administrador ni el esquema de Supabase.
 
 ## Publicación en Cloudflare Pages
-- Este repositorio es un sitio estático. Conectar la rama `main` mediante Git integration.
+- Este repositorio es un sitio estático conectado a Cloudflare Pages mediante Git integration en la rama `main`; los despliegues automáticos están habilitados.
 - Build command: dejar vacío.
 - Build output directory: `.` (raíz del repositorio).
 - El enlace del catálogo que se envía por WhatsApp se genera desde el dominio actual. Así funciona tanto en GitHub Pages como en Cloudflare Pages sin dejar enlaces antiguos fijados.
 - Mantener GitHub Pages disponible como respaldo hasta validar portada, acceso por tienda, catálogo, imágenes, carrito y compartir proforma en Cloudflare.
-
