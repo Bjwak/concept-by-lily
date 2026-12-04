@@ -5,6 +5,7 @@ Los catálogos consultan `public.store_settings` por el `store_id` definido en `
 Ajustes consumidos:
 - `brand_name`: nombre que aparece en la proforma y pie de página.
 - `search_placeholder`: texto configurable del campo de búsqueda del catálogo.
+- `back_home_label`: texto configurable del enlace para volver al inicio.
 - `whatsapp_number`: número mostrado en la proforma.
 - `show_prices`: controla precios en tarjetas y detalles.
 - `show_stock`: controla la disponibilidad visible en tarjetas y detalles.
