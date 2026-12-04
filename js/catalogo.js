@@ -4,7 +4,7 @@ const cfg=window.CATALOG_CONFIG || {},$=id=>document.getElementById(id);
 const requestedProductId=new URLSearchParams(window.location.search).get("producto");
 let products=[],categories=[],activeCategory="all",cart=new Map(),selection=new Map(),quickViewProductId=null,quickViewImageIndex=0,quickViewHistoryOpen=false,cartRestoreFailed=false;
 
-let catalogSettings={brand_name:"Concept by Lily",whatsapp_number:"+505 8798 4118",show_prices:true,show_stock:true,show_out_of_stock:true,show_descriptions:true,search_placeholder:"Buscar productos...",accent_color:"",page_color:"",currency_code:"NIO",banner_path:null,banner_enabled:false,background_path:null,background_enabled:false,background_overlay:35};
+let catalogSettings={brand_name:"Concept by Lily",whatsapp_number:"+505 8798 4118",show_prices:true,show_stock:true,show_out_of_stock:true,show_descriptions:true,search_placeholder:"Buscar productos...",back_home_label:"Volver al inicio",accent_color:"",page_color:"",currency_code:"NIO",banner_path:null,banner_enabled:false,background_path:null,background_enabled:false,background_overlay:35};
 const cartStorageKey=()=> "concept-by-lily:cart:global:ftzfsxcnfcqdmwhpardt";
 function saveCartDraft(){
  if(cartRestoreFailed)return;
@@ -144,6 +144,7 @@ function priceMarkup(p,v){const x=pricing(p,v);return x.active?`<span class="pri
 function currencyOf(p){return catalogSettings.currency_code||p.currency||"NIO"}
 function applyCatalogSettings(){
   const searchInput=$("productSearch");if(searchInput)searchInput.placeholder=String(catalogSettings.search_placeholder||"Buscar productos...").slice(0,80);
+  const backHome=document.querySelector(".back-home");if(backHome)backHome.innerHTML='<span aria-hidden="true">←</span> '+esc(String(catalogSettings.back_home_label||"Volver al inicio").slice(0,60));
  if(/^#[0-9a-f]{6}$/i.test(catalogSettings.accent_color||""))document.documentElement.style.setProperty("--accent",catalogSettings.accent_color);
  if(/^#[0-9a-f]{6}$/i.test(catalogSettings.page_color||""))document.documentElement.style.setProperty("--page",catalogSettings.page_color);
  const header=document.querySelector(".site-header");
