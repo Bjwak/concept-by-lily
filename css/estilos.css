@@ -603,3 +603,28 @@ body.homepage-has-background .site-footer{
 }
 .homepage-background-layer{z-index:0!important;opacity:1!important}
 .homepage-background-layer.has-video .homepage-background-video{opacity:.88!important}
+
+
+/* Fondo de video: eliminar las capas de color desalineadas de las secciones. */
+body.homepage-has-background .intro::before,
+body.homepage-has-background .collections::before,
+body.homepage-has-background .new-arrivals::before{
+  left:calc((100% - 100vw)/2)!important;
+  width:100vw!important;
+  transform:none!important;
+  background:rgba(255,250,252,.30)!important;
+}
+body.homepage-has-background .intro,
+body.homepage-has-background .collections,
+body.homepage-has-background .new-arrivals{
+  background:transparent!important;
+}
+body.homepage-has-background .new-arrivals::before{
+  border-top:1px solid rgba(240,214,225,.45)!important;
+}
+body.homepage-has-background .closing{
+  background:rgba(255,184,210,.34)!important;
+}
+body.homepage-has-background .site-footer{
+  background:rgba(107,74,90,.72)!important;
+}
