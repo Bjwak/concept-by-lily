@@ -313,8 +313,10 @@ function applyHomepageSettings() {
   }
 
   const backgroundPath = config.background_image_path || "";
+  const backgroundVideoPath = config.background_video_path || "";
+  const useBackgroundVideo = config.background_media_type === "video" && Boolean(backgroundVideoPath);
   let layer = document.getElementById("homepageBackgroundLayer");
-  if (backgroundPath) {
+  if (backgroundPath || useBackgroundVideo) {
     if (!layer) {
       layer = document.createElement("div");
       layer.id = "homepageBackgroundLayer";
@@ -322,8 +324,44 @@ function applyHomepageSettings() {
       layer.setAttribute("aria-hidden", "true");
       document.body.prepend(layer);
     }
-    const url = imageUrl(backgroundPath);
-    layer.style.backgroundImage = 'linear-gradient(rgba(255,250,252,.62),rgba(255,250,252,.62)),url("' + url.replace(/"/g, "%22") + '")';
+    const fallbackUrl = backgroundPath ? imageUrl(backgroundPath) : "";
+    layer.classList.toggle("has-video", useBackgroundVideo);
+    layer.style.backgroundImage = fallbackUrl
+      ? 'linear-gradient(rgba(255,250,252,.62),rgba(255,250,252,.62)),url("' + fallbackUrl.replace(/"/g, "%22") + '")'
+      : (useBackgroundVideo ? "linear-gradient(rgba(255,250,252,.34),rgba(255,250,252,.34))" : "");
+    let backgroundVideo = layer.querySelector("video");
+    if (useBackgroundVideo) {
+      if (!backgroundVideo) {
+        backgroundVideo = document.createElement("video");
+        backgroundVideo.className = "homepage-background-video";
+        backgroundVideo.muted = true;
+        backgroundVideo.defaultMuted = true;
+        backgroundVideo.loop = true;
+        backgroundVideo.autoplay = true;
+        backgroundVideo.playsInline = true;
+        backgroundVideo.preload = "auto";
+        backgroundVideo.setAttribute("muted", "");
+        backgroundVideo.setAttribute("autoplay", "");
+        backgroundVideo.setAttribute("playsinline", "");
+        backgroundVideo.setAttribute("aria-hidden", "true");
+        layer.appendChild(backgroundVideo);
+      }
+      const videoUrl = imageUrl(backgroundVideoPath);
+      if (videoUrl && backgroundVideo.src !== videoUrl) {
+        backgroundVideo.src = videoUrl;
+        backgroundVideo.load();
+      }
+      if (fallbackUrl) backgroundVideo.poster = fallbackUrl;
+      backgroundVideo.onerror = () => {
+        console.warn("No se pudo reproducir el video de fondo de la portada.");
+        backgroundVideo.classList.add("is-unavailable");
+      };
+      backgroundVideo.oncanplay = () => backgroundVideo.classList.remove("is-unavailable");
+      const playAttempt = backgroundVideo.play();
+      if (playAttempt?.catch) playAttempt.catch(error => console.warn("La reproducción automática del fondo fue bloqueada:", error));
+    } else {
+      backgroundVideo?.remove();
+    }
     document.body.classList.add("homepage-has-background");
   } else {
     layer?.remove();
