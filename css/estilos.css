@@ -582,3 +582,24 @@ body.homepage-config-loading main, body.homepage-config-loading .site-header, bo
 .homepage-background-layer .homepage-background-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.82;pointer-events:none}
 .homepage-background-layer.has-video::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,250,252,.38),rgba(255,250,252,.38));pointer-events:none}
 .homepage-background-layer .homepage-background-video.is-unavailable{display:none}
+
+
+/* Fondo audiovisual global: las secciones dejan ver el mismo fondo continuo. */
+body.homepage-has-background{background:transparent!important}
+body.homepage-has-background>.site-header,
+body.homepage-has-background>main,
+body.homepage-has-background>.site-footer{position:relative;z-index:1}
+body.homepage-has-background .site-header{background:color-mix(in srgb,var(--home-palette-paper,#fffaf9) 72%,transparent)!important}
+body.homepage-has-background .intro,
+body.homepage-has-background .collections{background:transparent!important}
+body.homepage-has-background .new-arrivals:before{
+  background:color-mix(in srgb,var(--home-palette-paper,#fffaf9) 38%,transparent)!important;
+}
+body.homepage-has-background .closing{
+  background:color-mix(in srgb,var(--home-palette-accent,#ffb8d2) 46%,transparent)!important;
+}
+body.homepage-has-background .site-footer{
+  background:color-mix(in srgb,var(--home-palette-footer,#f7e9ed) 68%,transparent)!important;
+}
+.homepage-background-layer{z-index:0!important;opacity:1!important}
+.homepage-background-layer.has-video .homepage-background-video{opacity:.88!important}
