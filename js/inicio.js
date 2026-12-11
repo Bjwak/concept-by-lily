@@ -66,10 +66,45 @@ async function loadHomepageSettings() {
   document.body.classList.remove("homepage-config-loading");
 }
 
+
+const PUBLIC_TEMPLATE_COPY = {
+  restaurant: { nav:["Menú","Especialidades","Contacto","Pedidos"], heroEyebrow:"SABOR HECHO PARA COMPARTIR", heroTitle:"Cada encuentro merece algo especial", heroDescription:"Descubre nuestra selección, explora sabores y encuentra tu próximo favorito.", heroCta:"Explorar menú", heroNote:"INGREDIENTES · SABOR · EXPERIENCIAS", collectionsEyebrow:"NUESTRA CARTA", collectionsTitle:"Explora por categoría", collectionsAside:"Una selección para cada antojo.", newEyebrow:"RECIÉN SALIDO", newTitle:"Favoritos de la casa", newAside:"Descubre lo más reciente.", closing:"Los buenos momentos siempre se sirven alrededor de una mesa." },
+  hardware: { nav:["Departamentos","Destacados","Contacto","Pedidos"], heroEyebrow:"SOLUCIONES PARA CADA PROYECTO", heroTitle:"Todo lo que necesitas para construir", heroDescription:"Herramientas, materiales y soluciones para tus proyectos, desde el primer paso hasta el último detalle.", heroCta:"Ver departamentos", heroNote:"CALIDAD · RESISTENCIA · CONFIANZA", collectionsEyebrow:"ENCUENTRA LO QUE BUSCAS", collectionsTitle:"Departamentos", collectionsAside:"Todo organizado para que encuentres rápido.", newEyebrow:"EN INVENTARIO", newTitle:"Productos destacados", newAside:"Opciones para tu próximo proyecto.", closing:"Los proyectos grandes comienzan con las herramientas correctas." },
+  fashion: { nav:["Colecciones","Tendencias","Contacto","Pedidos"], heroEyebrow:"ESTILO QUE HABLA POR TI", heroTitle:"Encuentra piezas que expresen tu esencia", heroDescription:"Explora colecciones seleccionadas para acompañar tu estilo todos los días.", heroCta:"Descubrir colecciones", heroNote:"ESTILO PROPIO · TODOS LOS DÍAS", collectionsEyebrow:"NUESTRAS COLECCIONES", collectionsTitle:"Encuentra tu próximo favorito", collectionsAside:"Una selección con personalidad.", newEyebrow:"LO NUEVO", newTitle:"Últimas incorporaciones", newAside:"Piezas que merecen un lugar especial.", closing:"Tu estilo, tus reglas, tu manera de expresarte." },
+  home: { nav:["Ambientes","Inspiración","Contacto","Pedidos"], heroEyebrow:"IDEAS PARA SENTIRTE EN CASA", heroTitle:"Haz de cada espacio un lugar especial", heroDescription:"Encuentra detalles, piezas y soluciones para crear espacios que se sientan tuyos.", heroCta:"Explorar ambientes", heroNote:"DISEÑO · CALIDEZ · FUNCIONALIDAD", collectionsEyebrow:"INSPIRACIÓN PARA CADA ESPACIO", collectionsTitle:"Explora nuestras categorías", collectionsAside:"Ideas que transforman lo cotidiano.", newEyebrow:"NUEVOS DETALLES", newTitle:"Piezas para descubrir", newAside:"Novedades para renovar tus espacios.", closing:"Los pequeños detalles hacen que un espacio se sienta como hogar." }
+};
+
+function renderStaticPublicTemplate(template) {
+  if (template === "original" || !PUBLIC_TEMPLATE_COPY[template]) return;
+  const copy = PUBLIC_TEMPLATE_COPY[template];
+  const main = document.querySelector("main");
+  if (!main) return;
+  const heroCopy = '<div class="intro-copy-block"><p class="eyebrow" id="hero-eyebrow"><span aria-hidden="true"></span>' + copy.heroEyebrow + '</p><h1 id="intro-title">' + copy.heroTitle + '</h1><p class="intro-copy" id="hero-description">' + copy.heroDescription + '</p><a class="primary-link" id="hero-cta" href="#colecciones">' + copy.heroCta + ' <span aria-hidden="true">↗</span></a><div class="intro-note" id="hero-note"><span class="note-line" aria-hidden="true"></span>' + copy.heroNote + '</div></div>';
+  const visual = '<div class="intro-visual template-visual"><div class="visual-frame visual-main"><span class="template-visual-mark">✦</span></div><div class="visual-stamp"><span>✦</span><strong>' + copy.heroNote + '</strong></div><span class="visual-caption">' + copy.heroNote + '</span></div>';
+  const collections = '<section class="collections ' + template + '-collections" id="colecciones" aria-labelledby="collections-title" data-home-section="collections"><div class="section-heading"><div><p class="eyebrow" id="collections-eyebrow">' + copy.collectionsEyebrow + '</p><h2 id="collections-title">' + copy.collectionsTitle + '</h2></div><p class="section-aside" id="collectionsAside">' + copy.collectionsAside + '</p></div><div class="collection-grid"></div></section>';
+  const arrivals = '<section class="new-arrivals ' + template + '-arrivals" id="novedades" aria-labelledby="new-title" data-home-section="new_arrivals"><div class="section-heading"><div><p class="eyebrow" id="new-eyebrow">' + copy.newEyebrow + '</p><h2 id="new-title">' + copy.newTitle + '</h2></div><p class="section-aside" id="new-aside">' + copy.newAside + '</p></div><p id="newProductsMessage" class="new-products-message" role="status">Estamos buscando las últimas novedades…</p><div id="newProducts" class="new-products-grid" aria-live="polite"></div></section>';
+  const closing = '<section class="closing ' + template + '-closing" id="contacto" data-home-section="closing"><span class="closing-symbol" aria-hidden="true">✦</span><p id="closing-text">' + copy.closing + '</p><span class="closing-brand" id="closing-brand"></span></section>';
+  const layouts = {
+    restaurant: '<section class="intro restaurant-hero" aria-labelledby="intro-title" data-home-section="hero">' + heroCopy + visual + '</section><div class="restaurant-feature-strip"><span>HECHO PARA COMPARTIR</span><span>UNA EXPERIENCIA EN CADA VISITA</span><span>DESCUBRE ALGO NUEVO</span></div>' + collections + arrivals + closing,
+    hardware: '<section class="hardware-masthead" data-home-section="hero"><div class="hardware-masthead-copy"><p class="eyebrow" id="hero-eyebrow">' + copy.heroEyebrow + '</p><h1 id="intro-title">' + copy.heroTitle + '</h1><p id="hero-description">' + copy.heroDescription + '</p><a class="primary-link" id="hero-cta" href="#colecciones">' + copy.heroCta + ' ↗</a><span id="hero-note">' + copy.heroNote + '</span></div><div class="hardware-masthead-visual" aria-hidden="true"><span class="hardware-cross">＋</span><span class="hardware-square"></span><span class="hardware-caption">LISTO PARA TU PRÓXIMO PROYECTO</span></div></section>' + collections + arrivals + closing,
+    fashion: '<div class="fashion-editorial-layout"><section class="intro fashion-editorial-hero" aria-labelledby="intro-title" data-home-section="hero">' + visual + heroCopy + '</section><div class="fashion-side-note">COLECCIONES SELECCIONADAS · ESTILO PERSONAL</div></div>' + collections + arrivals + closing,
+    home: '<div class="home-welcome-band"><span>BIENVENIDO A TU ESPACIO</span><span>INSPIRACIÓN PARA CADA DÍA</span></div><section class="intro home-hero" aria-labelledby="intro-title" data-home-section="hero">' + heroCopy + visual + '</section>' + collections + arrivals + closing
+  };
+  main.innerHTML = layouts[template];
+  const nav = document.querySelector(".site-header .main-nav");
+  if (nav) nav.innerHTML = '<a href="#colecciones">' + copy.nav[0] + '</a><a href="#novedades">' + copy.nav[1] + '</a><a href="#contacto">' + copy.nav[2] + '</a><a href="catalogo/index.html#orderTracking">' + copy.nav[3] + '</a>';
+}
+
 function applyHomepageSettings() {
-  const config = { ...HOME_DEFAULTS, ...(homepageSettings || {}) };
+  let config = { ...HOME_DEFAULTS, ...(homepageSettings || {}) };
   const requestedPageTemplate = String(config.page_template || "fashion").toLowerCase();
   const pageTemplate = ["original", "restaurant", "hardware", "fashion", "home"].includes(requestedPageTemplate) ? requestedPageTemplate : "fashion";
+  const presetTemplate = pageTemplate !== "original";
+  if (presetTemplate) {
+    const fixedPalette = { restaurant: "cocoa_blush", hardware: "sage_cream", fashion: "lily_signature", home: "sage_cream" }[pageTemplate];
+    config = { ...config, palette_id: fixedPalette, section_background_mode: "palette", section_background_hero: "", section_background_content: "", visible_store_ids: storeRows.filter(store => store.is_active && store.catalog_enabled !== false).map(store => store.id), sections: { hero: true, collections: true, new_arrivals: true, closing: true, footer: true }, section_order: ["hero", "collections", "new_arrivals", "closing"], texts: {}, cards: {}, template: "grid", layout: {}, hero_image_path: "", section_background_video_path: "", brand_color_mode: "uniform", brand_color_one: "#ffffff", brand_color_two: "#ffffff", brand_symbol_color: "#ffffff" };
+    renderStaticPublicTemplate(pageTemplate);
+  }
   document.body.dataset.pageTemplate = pageTemplate;
   document.documentElement.dataset.pageTemplate = pageTemplate;
   const palette = HOME_PALETTES[config.palette_id] || HOME_PALETTES.lily_signature;
@@ -94,7 +129,13 @@ function applyHomepageSettings() {
   document.documentElement.dataset.homeBackgroundMode = backgroundMode;
   document.documentElement.style.setProperty("--home-section-hero-bg", backgroundMode === "custom" ? heroBackground : (backgroundMode === "uniform" ? palette.paper : "linear-gradient(135deg,"+palette.heroStart+","+palette.heroEnd+")"));
   document.documentElement.style.setProperty("--home-section-content-bg", backgroundMode === "custom" ? contentBackground : palette.paper);
-  const texts = config.texts || {};
+  const texts = presetTemplate ? {
+    header_tagline: ({ restaurant: "SABOR · CALIDAD · EXPERIENCIA", hardware: "HERRAMIENTAS · MATERIALES · SOLUCIONES", fashion: "ESTILO · TENDENCIA · PERSONALIDAD", home: "DISEÑO · CALIDEZ · INSPIRACIÓN" })[pageTemplate],
+    hero_eyebrow: PUBLIC_TEMPLATE_COPY[pageTemplate].heroEyebrow, hero_title: PUBLIC_TEMPLATE_COPY[pageTemplate].heroTitle, hero_description: PUBLIC_TEMPLATE_COPY[pageTemplate].heroDescription, hero_cta: PUBLIC_TEMPLATE_COPY[pageTemplate].heroCta, hero_note: PUBLIC_TEMPLATE_COPY[pageTemplate].heroNote,
+    collections_eyebrow: PUBLIC_TEMPLATE_COPY[pageTemplate].collectionsEyebrow, collections_title: PUBLIC_TEMPLATE_COPY[pageTemplate].collectionsTitle, collections_aside: PUBLIC_TEMPLATE_COPY[pageTemplate].collectionsAside,
+    new_eyebrow: PUBLIC_TEMPLATE_COPY[pageTemplate].newEyebrow, new_title: PUBLIC_TEMPLATE_COPY[pageTemplate].newTitle, new_aside: PUBLIC_TEMPLATE_COPY[pageTemplate].newAside,
+    closing_text: PUBLIC_TEMPLATE_COPY[pageTemplate].closing, closing_brand: config.brand_name || ""
+  } : (config.texts || {});
   const sections = { ...HOME_DEFAULTS.sections, ...(config.sections || {}) };
   const visibleIds = new Set(Array.isArray(config.visible_store_ids) ? config.visible_store_ids : HOME_DEFAULTS.visible_store_ids);
   configuredHomepageStoreIds = visibleIds;
@@ -109,7 +150,7 @@ function applyHomepageSettings() {
       ["hero", "collections", "new_arrivals", "closing"].includes(section.dataset.homeSection)
     );
     const sectionMap = new Map(mainSections.map(section => [section.dataset.homeSection, section]));
-    const order = Array.isArray(config.section_order) ? config.section_order : ["hero", "collections", "new_arrivals", "closing"];
+    const order = presetTemplate ? ["hero", "collections", "new_arrivals", "closing"] : (Array.isArray(config.section_order) ? config.section_order : ["hero", "collections", "new_arrivals", "closing"]);
     order.forEach(key => { if (sectionMap.has(key)) main.appendChild(sectionMap.get(key)); });
     mainSections.forEach(section => { if (!order.includes(section.dataset.homeSection)) main.appendChild(section); });
   }
@@ -192,7 +233,7 @@ function applyHomepageSettings() {
     if (visual) visual.classList.remove("image-load-failed");
     heroImage.onerror = () => { heroImage.hidden = true; visual?.classList.add("image-load-failed"); };
     heroImage.onload = () => { heroImage.hidden = false; visual?.classList.remove("image-load-failed"); };
-    const path = config.hero_image_path || "";
+    const path = presetTemplate ? "" : (config.hero_image_path || "");
     const source = path ? imageUrl(path) : "";
     if (source) { heroImage.hidden = false; heroImage.src = source; }
     else { heroImage.removeAttribute("src"); heroImage.hidden = true; }
