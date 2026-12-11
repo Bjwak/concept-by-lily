@@ -8,6 +8,7 @@ const supabase = createClient(
 let STORE_LINKS = {};
 let storeRows = [];
 let activeStoreIds = null;
+let configuredHomepageStoreIds = new Set();
 let homepageSettings = null;
 
 const HOME_PALETTES = {"lily_signature":{"paper":"#fffaf5","ink":"#49343f","muted":"#846f78","accent":"#d78aa5","deep":"#6b4a5a","soft":"#f7dce7","line":"#eadde1","header":"#6b4a5a","footer":"#f7e9ed","cardStart":"#f4c8d8","cardEnd":"#d98aa7","heroStart":"#fffaf5","heroEnd":"#f9eaf0","closing":"#f7e9ed"},"rose_garden":{"paper":"#fff7f8","ink":"#512f40","muted":"#866777","accent":"#d97d9b","deep":"#8d3e60","soft":"#f8dce6","line":"#efd6df","header":"#7b3d59","footer":"#f8e7ed","cardStart":"#f1b7ca","cardEnd":"#c96d8e","heroStart":"#fff7f8","heroEnd":"#f8e0e9","closing":"#f8e7ed"},"sage_cream":{"paper":"#faf8f0","ink":"#35483d","muted":"#7a887c","accent":"#a9bda8","deep":"#526e5c","soft":"#e8eee3","line":"#dfe6d9","header":"#425b4b","footer":"#e8eee3","cardStart":"#c6d5c1","cardEnd":"#718d78","heroStart":"#faf8f0","heroEnd":"#e8eee3","closing":"#e8eee3"},"midnight_lilac":{"paper":"#f7f5f9","ink":"#302b3d","muted":"#777185","accent":"#b9a8d4","deep":"#4e4268","soft":"#e8e0f2","line":"#e0d9ea","header":"#342c45","footer":"#e8e0f2","cardStart":"#c9bce0","cardEnd":"#76658f","heroStart":"#f7f5f9","heroEnd":"#e8e0f2","closing":"#e8e0f2"},"cocoa_blush":{"paper":"#fbf5ef","ink":"#4a332d","muted":"#8c756b","accent":"#c99684","deep":"#745044","soft":"#f0dfd5","line":"#e9d9ce","header":"#65483e","footer":"#f0dfd5","cardStart":"#e4b9a8","cardEnd":"#a87560","heroStart":"#fbf5ef","heroEnd":"#f0dfd5","closing":"#f0dfd5"}};
@@ -96,6 +97,7 @@ function applyHomepageSettings() {
   const texts = config.texts || {};
   const sections = { ...HOME_DEFAULTS.sections, ...(config.sections || {}) };
   const visibleIds = new Set(Array.isArray(config.visible_store_ids) ? config.visible_store_ids : HOME_DEFAULTS.visible_store_ids);
+  configuredHomepageStoreIds = visibleIds;
 
   document.querySelectorAll("[data-home-section]").forEach(section => {
     const key = section.dataset.homeSection;
@@ -198,7 +200,7 @@ function applyHomepageSettings() {
 
   const cards = config.cards || {};
   const grid = document.querySelector(".collection-grid");
-  const visibleStoreRows = storeRows.filter(store => store.is_active && store.catalog_enabled !== false && store.show_in_homepage === true);
+  const visibleStoreRows = storeRows.filter(store => store.is_active && store.catalog_enabled !== false && visibleIds.has(store.id));
   if (grid) {
     grid.innerHTML = visibleStoreRows.map((store, index) =>
       '<a class="collection-card collection-card-dynamic" data-store-id="' + escapeHtml(store.id) + '" href="acceso/index.html?tienda=' + encodeURIComponent(store.slug) + '">' +
@@ -211,19 +213,19 @@ function applyHomepageSettings() {
     const store = storeRows.find(item => item.id === storeId);
     const slug = store?.slug || STORE_LINKS[storeId];
     const cardConfig = cards[slug] || {};
-    card.hidden = !(store && store.is_active && store.catalog_enabled !== false && store.show_in_homepage === true);
+    card.hidden = !(store && store.is_active && store.catalog_enabled !== false && visibleIds.has(store.id));
     const title = card.querySelector(".card-title");
     const action = card.querySelector(".card-action");
     const number = card.querySelector(".card-number");
-    if (title) title.textContent = store?.homepage_card_title || cardConfig.title || store?.name || "";
+    if (title) title.textContent = cardConfig.title || store?.name || "";
     if (action) {
       const arrow = action.querySelector("span");
-      action.textContent = (store?.homepage_card_action || cardConfig.action || "Explorar colección") + " ";
+      action.textContent = (cardConfig.action || "Explorar colección") + " ";
       if (arrow) action.append(arrow);
     }
-    if (number) number.textContent = (number.dataset.cardNumber ? number.dataset.cardNumber + " " : "") + (store?.homepage_card_eyebrow || cardConfig.eyebrow || store?.name || "");
+    if (number) number.textContent = (number.dataset.cardNumber ? number.dataset.cardNumber + " " : "") + (cardConfig.eyebrow || store?.name || "");
     let cardImage = card.querySelector(".collection-card-image");
-    const imagePath = store?.homepage_image_path || cardConfig.image_path || "";
+    const imagePath = cardConfig.image_path || "";
     if (imagePath) {
       const url = imageUrl(imagePath);
       if (url) {
@@ -410,7 +412,7 @@ async function loadNewArrivals() {
 
   try {
     // La carga de tiendas se inicia en el bootstrap; si se demora, no bloqueamos las novedades.
-    const visibleHomepageIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false && store.show_in_homepage === true).map(store => store.id));
+    const visibleHomepageIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false && configuredHomepageStoreIds.has(store.id)).map(store => store.id));
     if (!visibleHomepageIds.size) {
       message.textContent = "Muy pronto encontrarás aquí nuestros productos disponibles.";
       return;
