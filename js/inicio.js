@@ -33,6 +33,7 @@ function renderPublicBrandName(node, value, config = {}) {
 const HOME_DEFAULTS = {
   // La paleta original se conserva porque palette_id aún no está guardado en Producción.
   palette_id: "lily_signature",
+  page_template: "fashion",
   section_background_mode: "palette",
   section_background_hero: "#fffaf5",
   section_background_content: "#fffaf5",
@@ -65,7 +66,11 @@ async function loadHomepageSettings() {
 }
 
 function applyHomepageSettings() {
-  const config = homepageSettings || HOME_DEFAULTS;
+  const config = { ...HOME_DEFAULTS, ...(homepageSettings || {}) };
+  const requestedPageTemplate = String(config.page_template || "fashion").toLowerCase();
+  const pageTemplate = ["restaurant", "hardware", "fashion", "home"].includes(requestedPageTemplate) ? requestedPageTemplate : "fashion";
+  document.body.dataset.pageTemplate = pageTemplate;
+  document.documentElement.dataset.pageTemplate = pageTemplate;
   const palette = HOME_PALETTES[config.palette_id] || HOME_PALETTES.lily_signature;
   document.documentElement.dataset.homePalette = config.palette_id || 'lily_signature';
   Object.entries(palette).forEach(([key,value]) => document.documentElement.style.setProperty('--home-palette-'+key,value));

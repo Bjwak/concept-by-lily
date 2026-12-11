@@ -1,0 +1,235 @@
+/* Omnira public page templates. Shared content + template-specific visual systems. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+
+body[data-page-template] .visual-stamp strong { white-space:pre-line; }
+body[data-page-template] { --template-accent: var(--rose); --template-ink: var(--ink); --template-paper: var(--paper); --template-line: var(--line); }
+body[data-page-template="fashion"] { --template-accent:#a96576; --template-ink:#40343a; --template-paper:#fffaf9; --template-line:#eadde1; }
+body[data-page-template="fashion"] .site-header { background:rgba(247,233,237,.96); }
+body[data-page-template="fashion"] .intro-visual .visual-main { border-radius:48% 48% 5px 5px/38% 38% 5px 5px!important; }
+body[data-page-template="fashion"] .collection-card { border-radius:8px; }
+body[data-page-template="fashion"] .visual-stamp { border-radius:50%; }
+
+body[data-page-template="restaurant"] {
+  --template-accent:#c75b35; --template-ink:#30231e; --template-paper:#fbf5ed; --template-line:#e8d9c9;
+  --ink:#30231e; --muted:#806b5e; --rose:#c75b35; --rose-deep:#8f3e25; --rose-soft:#f4e4d8; --paper:#fbf5ed; --line:#e8d9c9;
+  background:#fbf5ed; color:#30231e; font-family:'DM Sans',Arial,sans-serif;
+}
+body[data-page-template="restaurant"] .site-header { padding:22px 24px 17px; background:#30231e; border:0; color:#fff8ef; }
+body[data-page-template="restaurant"] .brand-name { color:#fff8ef; font-family:'DM Serif Display',Georgia,serif; font-size:clamp(30px,3vw,42px); }
+body[data-page-template="restaurant"] .brand-mark { color:#e5a15e; }
+body[data-page-template="restaurant"] .brand-tagline { color:#e5c4a9; letter-spacing:3px; }
+body[data-page-template="restaurant"] .main-nav a { color:#f3dfce; text-transform:uppercase; letter-spacing:1.1px; }
+body[data-page-template="restaurant"] .main-nav a:hover { color:#f0a66e; }
+body[data-page-template="restaurant"] main { width:min(1320px,calc(100% - 56px)); }
+body[data-page-template="restaurant"] .intro { gap:clamp(30px,5vw,72px); padding-top:clamp(58px,7vw,90px); padding-bottom:clamp(62px,7vw,88px); }
+body[data-page-template="restaurant"] .intro h1 { max-width:620px; font-family:'DM Serif Display',Georgia,serif; font-size:clamp(48px,6vw,78px); letter-spacing:-1.7px; line-height:1.03; }
+body[data-page-template="restaurant"] .eyebrow { color:#b95732; letter-spacing:2px; }
+body[data-page-template="restaurant"] .eyebrow span,.restaurant .note-line { background:#c75b35; }
+body[data-page-template="restaurant"] .primary-link { border-radius:999px; padding:15px 23px; background:#c75b35; box-shadow:0 9px 22px rgba(156,69,37,.2); }
+body[data-page-template="restaurant"] .primary-link:hover { background:#8f3e25; }
+body[data-page-template="restaurant"] .intro-visual { min-height:430px; }
+body[data-page-template="restaurant"] .intro-visual .visual-main { inset:0 16px 18px 0!important; border-radius:18px!important; background:#ead4c2!important; box-shadow:0 24px 60px rgba(69,43,29,.16); }
+body[data-page-template="restaurant"] .intro-visual .visual-main:after { background:linear-gradient(180deg,transparent 50%,rgba(37,24,17,.35))!important; }
+body[data-page-template="restaurant"] .visual-stamp { width:144px; height:144px; border:7px solid #fbf5ed; border-radius:18px; background:#e7a15e; color:#30231e; transform:rotate(4deg); }
+body[data-page-template="restaurant"] .visual-stamp span { color:#74351f; }
+body[data-page-template="restaurant"] .visual-stamp strong { font-family:'DM Serif Display',Georgia,serif; font-size:20px; }
+body[data-page-template="restaurant"] .visual-caption { color:#9b6c51; letter-spacing:2.3px; }
+body[data-page-template="restaurant"] .collections { padding-top:15px; }
+body[data-page-template="restaurant"] .section-heading h2 { font-family:'DM Serif Display',Georgia,serif; font-size:clamp(34px,4vw,48px); }
+body[data-page-template="restaurant"] .section-aside { font-family:'DM Sans',sans-serif; font-style:normal; color:#806b5e; }
+body[data-page-template="restaurant"] .collection-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+body[data-page-template="restaurant"] .collection-card { min-height:230px; aspect-ratio:4/4.1; border-radius:14px; background-color:#75442f; }
+body[data-page-template="restaurant"] .collection-card:before { background:linear-gradient(180deg,rgba(29,20,15,.02) 15%,rgba(29,20,15,.78) 100%); }
+body[data-page-template="restaurant"] .collection-card:hover { transform:translateY(-6px); }
+body[data-page-template="restaurant"] .card-number { color:#fff1df; letter-spacing:1.4px; }
+body[data-page-template="restaurant"] .card-title { font-family:'DM Serif Display',Georgia,serif; font-size:clamp(25px,2.4vw,34px); }
+body[data-page-template="restaurant"] .card-action { border:0; color:#ffd0a6; }
+body[data-page-template="restaurant"] .new-arrivals { border-top:1px solid #e8d9c9; }
+body[data-page-template="restaurant"] .new-products-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+body[data-page-template="restaurant"] .new-product-card { border:0; border-radius:13px; background:#fffdf9; box-shadow:0 7px 22px rgba(73,46,29,.07); }
+body[data-page-template="restaurant"] .new-product-image { aspect-ratio:5/4; background:#f0e2d4; }
+body[data-page-template="restaurant"] .new-product-tag { border-radius:999px; background:#fff8ef; color:#8f3e25; }
+body[data-page-template="restaurant"] .new-product-name { font-family:'DM Sans',sans-serif; font-size:17px; font-weight:700; }
+body[data-page-template="restaurant"] .new-product-price { color:#b95732; }
+body[data-page-template="restaurant"] .closing { background:#f1e5d8; border:0; }
+body[data-page-template="restaurant"] .closing p { font-family:'DM Serif Display',Georgia,serif; color:#5a3b2b; }
+body[data-page-template="restaurant"] .site-footer { background:#30231e; color:#f3dfce; }
+body[data-page-template="restaurant"] .footer-brand { color:#fff8ef; font-family:'DM Serif Display',Georgia,serif; }
+body[data-page-template="restaurant"] .site-footer p { color:#e4c7ae; }
+body[data-page-template="restaurant"] .site-footer small { color:#e5a15e; }
+body[data-page-template="restaurant"] .social-links a { border-color:#725444; background:#49372c; color:#fff0df; }
+body[data-page-template="restaurant"] .social-links a:hover { background:#c75b35; }
+
+body[data-page-template="hardware"] {
+  --template-accent:#ed8b24; --template-ink:#20272d; --template-paper:#f2f4f5; --template-line:#d5dade;
+  --ink:#20272d; --muted:#69747c; --rose:#ed8b24; --rose-deep:#bd6410; --rose-soft:#fcebd8; --paper:#f2f4f5; --line:#d5dade;
+  background:#f2f4f5; color:#20272d; font-family:'Manrope',Arial,sans-serif;
+}
+body[data-page-template="hardware"] .site-header { padding:18px 22px 15px; background:#20272d; color:#fff; border:0; }
+body[data-page-template="hardware"] .brand-name { color:#fff; font-family:'Barlow Condensed',Impact,sans-serif; font-size:clamp(34px,3vw,46px); font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+body[data-page-template="hardware"] .brand-mark { color:#ff9b2f; }
+body[data-page-template="hardware"] .brand-tagline { color:#c6cdd2; letter-spacing:2px; }
+body[data-page-template="hardware"] .main-nav a { color:#e3e8eb; text-transform:uppercase; font-size:10px; letter-spacing:1px; }
+body[data-page-template="hardware"] .main-nav a:hover { color:#ff9b2f; }
+body[data-page-template="hardware"] main { width:min(1340px,calc(100% - 56px)); }
+body[data-page-template="hardware"] .intro { gap:clamp(30px,5vw,75px); padding-top:clamp(50px,6vw,78px); padding-bottom:clamp(58px,7vw,88px); }
+body[data-page-template="hardware"] .intro-copy-block { max-width:650px; }
+body[data-page-template="hardware"] .intro h1 { font-family:'Barlow Condensed',Impact,sans-serif; font-weight:800; font-size:clamp(56px,7.3vw,94px); line-height:.92; letter-spacing:-1px; text-transform:uppercase; }
+body[data-page-template="hardware"] .eyebrow { color:#bd6410; letter-spacing:2px; }
+body[data-page-template="hardware"] .eyebrow span { background:#ed8b24; }
+body[data-page-template="hardware"] .intro-copy { max-width:540px; font-size:14px; line-height:1.8; }
+body[data-page-template="hardware"] .primary-link { border-radius:3px; padding:15px 22px; background:#ed8b24; color:#20272d; text-transform:uppercase; letter-spacing:.8px; box-shadow:4px 4px 0 #20272d; }
+body[data-page-template="hardware"] .primary-link:hover { background:#ffb34f; color:#20272d; transform:translate(2px,2px); box-shadow:2px 2px 0 #20272d; }
+body[data-page-template="hardware"] .intro-visual { min-height:410px; }
+body[data-page-template="hardware"] .intro-visual .visual-main { inset:0 14px 14px 0!important; border-radius:3px!important; background:#d9e0e4!important; box-shadow:12px 12px 0 #ed8b24; }
+body[data-page-template="hardware"] .intro-visual .visual-main:after { background:linear-gradient(180deg,transparent 45%,rgba(18,26,32,.24))!important; }
+body[data-page-template="hardware"] .visual-stamp { width:148px; height:92px; border:3px solid #20272d; border-radius:3px; background:#ffb34f; color:#20272d; transform:rotate(-5deg); }
+body[data-page-template="hardware"] .visual-stamp span { color:#20272d; }
+body[data-page-template="hardware"] .visual-stamp strong { font-family:'Barlow Condensed',sans-serif; font-size:20px; font-weight:800; text-transform:uppercase; }
+body[data-page-template="hardware"] .visual-caption { color:#59656d; writing-mode:horizontal-tb; top:auto; right:0; bottom:-3px; letter-spacing:1.4px; }
+body[data-page-template="hardware"] .section-heading h2 { font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:clamp(36px,4.2vw,52px); text-transform:uppercase; letter-spacing:-.3px; }
+body[data-page-template="hardware"] .section-aside { font-family:'Manrope',sans-serif; font-style:normal; color:#69747c; }
+body[data-page-template="hardware"] .collection-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+body[data-page-template="hardware"] .collection-card { min-height:235px; aspect-ratio:16/7.4; border-radius:3px; background-color:#39464e; }
+body[data-page-template="hardware"] .collection-card:before { background:linear-gradient(180deg,rgba(17,25,31,.05) 10%,rgba(17,25,31,.83) 100%); }
+body[data-page-template="hardware"] .collection-card:hover { transform:translateY(-3px); box-shadow:6px 6px 0 #ed8b24; }
+body[data-page-template="hardware"] .card-number { color:#ffc27b; }
+body[data-page-template="hardware"] .card-title { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(28px,3vw,40px); text-transform:uppercase; }
+body[data-page-template="hardware"] .card-action { border:0; color:#ffb34f; text-transform:uppercase; letter-spacing:.8px; }
+body[data-page-template="hardware"] .new-arrivals { border-top:3px solid #20272d; }
+body[data-page-template="hardware"] .new-products-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+body[data-page-template="hardware"] .new-product-card { border:1px solid #d1d7db; border-radius:3px; background:#fff; box-shadow:3px 3px 0 #dce1e4; }
+body[data-page-template="hardware"] .new-product-image { aspect-ratio:1/1; background:#e8ecef; }
+body[data-page-template="hardware"] .new-product-tag { background:#20272d; color:#ffbd6c; }
+body[data-page-template="hardware"] .new-product-name { font-family:'Manrope',sans-serif; font-size:14px; font-weight:800; }
+body[data-page-template="hardware"] .new-product-price { color:#bd6410; }
+body[data-page-template="hardware"] .closing { background:#e0e5e8; border-top:3px solid #ed8b24; }
+body[data-page-template="hardware"] .closing p { font-family:'Barlow Condensed',sans-serif; font-size:30px; font-style:normal; font-weight:700; text-transform:uppercase; color:#20272d; }
+body[data-page-template="hardware"] .site-footer { background:#20272d; color:#e3e8eb; }
+body[data-page-template="hardware"] .footer-brand { color:#fff; font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:800; text-transform:uppercase; }
+body[data-page-template="hardware"] .site-footer p { color:#c6cdd2; }
+body[data-page-template="hardware"] .site-footer small { color:#ffb34f; }
+body[data-page-template="hardware"] .social-links a { border-color:#56616a; background:#303a42; color:#fff; border-radius:3px; }
+body[data-page-template="hardware"] .social-links a:hover { background:#ed8b24; color:#20272d; }
+
+body[data-page-template="home"] {
+  --template-accent:#7c8b70; --template-ink:#343a32; --template-paper:#f6f3ec; --template-line:#e2ddd2;
+  --ink:#343a32; --muted:#7a7d70; --rose:#7c8b70; --rose-deep:#52634d; --rose-soft:#e8eadf; --paper:#f6f3ec; --line:#e2ddd2;
+  background:#f6f3ec; color:#343a32; font-family:'DM Sans',Arial,sans-serif;
+}
+body[data-page-template="home"] .site-header { padding:22px 20px 17px; background:#e9e7dc; border-color:#d9d6c9; }
+body[data-page-template="home"] .brand-name { color:#344034; font-family:'DM Serif Display',Georgia,serif; font-size:clamp(31px,3vw,42px); }
+body[data-page-template="home"] .brand-mark { color:#7c8b70; }
+body[data-page-template="home"] .brand-tagline { color:#68745e; letter-spacing:2.5px; }
+body[data-page-template="home"] .main-nav a { color:#52634d; text-transform:uppercase; letter-spacing:.8px; }
+body[data-page-template="home"] .main-nav a:hover { color:#a45f43; }
+body[data-page-template="home"] main { width:min(1300px,calc(100% - 60px)); }
+body[data-page-template="home"] .intro { gap:clamp(35px,6vw,84px); padding-top:clamp(55px,7vw,90px); padding-bottom:clamp(65px,8vw,100px); }
+body[data-page-template="home"] .intro h1 { font-family:'DM Serif Display',Georgia,serif; font-size:clamp(46px,5.9vw,75px); line-height:1.04; letter-spacing:-1.5px; color:#343a32; }
+body[data-page-template="home"] .eyebrow { color:#718166; letter-spacing:1.9px; }
+body[data-page-template="home"] .eyebrow span { background:#a45f43; }
+body[data-page-template="home"] .primary-link { border-radius:4px; padding:14px 21px; background:#52634d; box-shadow:0 8px 20px rgba(57,73,52,.15); }
+body[data-page-template="home"] .primary-link:hover { background:#a45f43; }
+body[data-page-template="home"] .intro-visual { min-height:430px; }
+body[data-page-template="home"] .intro-visual .visual-main { inset:0 18px 18px 0!important; border-radius:12px!important; background:#ded9c9!important; box-shadow:0 22px 50px rgba(64,66,49,.13); }
+body[data-page-template="home"] .visual-stamp { width:140px; height:140px; border:1px solid #f6f3ec; border-radius:12px; background:#a45f43; color:#fff8ef; transform:rotate(3deg); }
+body[data-page-template="home"] .visual-stamp span { color:#f4d8b8; }
+body[data-page-template="home"] .visual-stamp strong { font-family:'DM Serif Display',Georgia,serif; font-size:19px; }
+body[data-page-template="home"] .visual-caption { color:#69745e; }
+body[data-page-template="home"] .section-heading h2 { font-family:'DM Serif Display',Georgia,serif; font-size:clamp(34px,4vw,48px); color:#343a32; }
+body[data-page-template="home"] .section-aside { font-family:'DM Sans',sans-serif; font-style:normal; color:#7a7d70; }
+body[data-page-template="home"] .collection-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+body[data-page-template="home"] .collection-card { min-height:240px; aspect-ratio:4/4.2; border-radius:12px; background-color:#7a806b; }
+body[data-page-template="home"] .collection-card:before { background:linear-gradient(180deg,rgba(27,35,27,.02) 15%,rgba(27,35,27,.72) 100%); }
+body[data-page-template="home"] .card-title { font-family:'DM Serif Display',Georgia,serif; font-size:clamp(25px,2.7vw,35px); }
+body[data-page-template="home"] .card-action { border:0; color:#f1d6c0; }
+body[data-page-template="home"] .new-products-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+body[data-page-template="home"] .new-product-card { border:1px solid #e2ddd2; border-radius:10px; background:#fffdf8; }
+body[data-page-template="home"] .new-product-image { aspect-ratio:4/4.4; background:#ebe7dc; }
+body[data-page-template="home"] .new-product-tag { background:#e9eee4; color:#52634d; border-radius:3px; }
+body[data-page-template="home"] .new-product-name { font-family:'DM Sans',sans-serif; font-size:16px; font-weight:700; }
+body[data-page-template="home"] .new-product-price { color:#52634d; }
+body[data-page-template="home"] .closing { background:#e9e7dc; border:0; }
+body[data-page-template="home"] .closing p { font-family:'DM Serif Display',Georgia,serif; color:#52634d; }
+body[data-page-template="home"] .site-footer { background:#344034; color:#f1eee5; }
+body[data-page-template="home"] .footer-brand { color:#fff; font-family:'DM Serif Display',Georgia,serif; }
+body[data-page-template="home"] .site-footer p { color:#d9ddcf; }
+body[data-page-template="home"] .site-footer small { color:#d7b59b; }
+body[data-page-template="home"] .social-links a { border-color:#65715f; background:#42503f; color:#f7f4ec; }
+body[data-page-template="home"] .social-links a:hover { background:#a45f43; }
+
+@media(max-width:900px) {
+  body[data-page-template="restaurant"] .collection-grid, body[data-page-template="home"] .collection-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-page-template="restaurant"] .new-products-grid, body[data-page-template="home"] .new-products-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-page-template="hardware"] .new-products-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  body[data-page-template="restaurant"] .site-header, body[data-page-template="hardware"] .site-header, body[data-page-template="home"] .site-header { padding:16px 12px 12px; }
+  body[data-page-template="restaurant"] .brand-name, body[data-page-template="hardware"] .brand-name, body[data-page-template="home"] .brand-name { font-size:29px; }
+  body[data-page-template="restaurant"] .main-nav, body[data-page-template="hardware"] .main-nav, body[data-page-template="home"] .main-nav { gap:7px; }
+  body[data-page-template="restaurant"] .main-nav a, body[data-page-template="hardware"] .main-nav a, body[data-page-template="home"] .main-nav a { font-size:9px; letter-spacing:.2px; }
+  body[data-page-template="restaurant"] main, body[data-page-template="hardware"] main, body[data-page-template="home"] main { width:calc(100% - 30px); }
+  body[data-page-template="restaurant"] .intro, body[data-page-template="hardware"] .intro, body[data-page-template="home"] .intro { grid-template-columns:1fr; gap:27px; padding:42px 2px 55px; }
+  body[data-page-template="restaurant"] .intro h1, body[data-page-template="hardware"] .intro h1 { font-size:clamp(46px,13vw,66px); }
+  body[data-page-template="home"] .intro h1 { font-size:clamp(43px,11.5vw,60px); }
+  body[data-page-template="restaurant"] .intro-visual, body[data-page-template="hardware"] .intro-visual, body[data-page-template="home"] .intro-visual { min-height:300px; margin:0 8px 0 12px; }
+  body[data-page-template="restaurant"] .collection-grid, body[data-page-template="hardware"] .collection-grid, body[data-page-template="home"] .collection-grid { grid-template-columns:1fr; }
+  body[data-page-template="restaurant"] .collection-card, body[data-page-template="hardware"] .collection-card, body[data-page-template="home"] .collection-card { grid-column:auto; min-height:210px; aspect-ratio:16/9; }
+  body[data-page-template="restaurant"] .new-products-grid, body[data-page-template="hardware"] .new-products-grid, body[data-page-template="home"] .new-products-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+  body[data-page-template="restaurant"] .new-product-info, body[data-page-template="hardware"] .new-product-info, body[data-page-template="home"] .new-product-info { padding:10px; }
+  body[data-page-template="restaurant"] .new-product-name, body[data-page-template="hardware"] .new-product-name, body[data-page-template="home"] .new-product-name { font-size:14px; }
+  body[data-page-template="hardware"] .visual-caption { font-size:7px; }
+}
+
+/* Layout architecture: each business type gets a distinct information hierarchy. */
+body[data-page-template="restaurant"] .site-header{display:grid;grid-template-columns:auto 1fr;align-items:center}
+body[data-page-template="restaurant"] .brand{grid-column:1;grid-row:1/3}
+body[data-page-template="restaurant"] .brand-tagline{grid-column:2;text-align:right}
+body[data-page-template="restaurant"] .main-nav{grid-column:2;justify-content:flex-end}
+body[data-page-template="restaurant"] .intro{grid-template-columns:1fr 1fr;background:#30231e;color:#fff8ef;padding-left:clamp(24px,5vw,76px);padding-right:clamp(24px,5vw,76px);margin-top:28px}
+body[data-page-template="restaurant"] .intro-copy{color:#e7d5c6}
+body[data-page-template="restaurant"] .intro h1{color:#fff8ef}
+body[data-page-template="restaurant"] .intro-visual{min-height:470px}
+body[data-page-template="restaurant"] .collections{padding-top:56px}
+body[data-page-template="restaurant"] .new-arrivals{padding-top:48px;padding-bottom:58px}
+body[data-page-template="hardware"] .site-header{display:grid;grid-template-columns:1fr auto;align-items:center}
+body[data-page-template="hardware"] .brand{grid-column:1;grid-row:1/3}
+body[data-page-template="hardware"] .brand-tagline{grid-column:2;text-align:right}
+body[data-page-template="hardware"] .main-nav{grid-column:1/-1;justify-content:flex-start;border-top:1px solid #52616b;padding-top:13px;margin-top:14px}
+body[data-page-template="hardware"] .intro{grid-template-columns:1.12fr .88fr;background:#e7edf0;padding:38px;margin-top:25px}
+body[data-page-template="hardware"] .intro h1{text-transform:uppercase}
+body[data-page-template="hardware"] .collections{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:26px;align-items:start;padding-top:48px}
+body[data-page-template="hardware"] .collections .section-heading{grid-column:1;display:block;position:sticky;top:18px}
+body[data-page-template="hardware"] .collections .section-aside{margin-top:12px}
+body[data-page-template="hardware"] .collections .collection-grid{grid-column:2;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-page-template="hardware"] .collection-card{min-height:190px;aspect-ratio:16/10}
+body[data-page-template="hardware"] .new-arrivals{border-top:1px solid #d5dade;padding-top:40px}
+body[data-page-template="fashion"] .site-header{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:25px;padding-bottom:22px}
+body[data-page-template="fashion"] .brand{order:0}
+body[data-page-template="fashion"] .brand-tagline{order:1;margin:0}
+body[data-page-template="fashion"] .main-nav{order:2;justify-content:center;width:100%;padding-top:13px;border-top:1px solid #eadde1}
+body[data-page-template="fashion"] .intro{grid-template-columns:.88fr 1.12fr;gap:clamp(26px,5vw,72px);padding-top:38px}
+body[data-page-template="fashion"] .intro-visual{order:-1;min-height:560px}
+body[data-page-template="fashion"] .intro-visual .visual-main{inset:0!important}
+body[data-page-template="fashion"] .intro-copy-block{padding:25px 0}
+body[data-page-template="fashion"] .collections .collection-grid{grid-template-columns:1.2fr .8fr .8fr;align-items:stretch}
+body[data-page-template="fashion"] .collection-card:first-child{grid-row:span 2;min-height:480px}
+body[data-page-template="fashion"] .new-arrivals{padding-top:46px}
+body[data-page-template="home"] .site-header{display:flex;align-items:center;justify-content:space-between}
+body[data-page-template="home"] .intro{grid-template-columns:1.05fr .95fr;gap:clamp(30px,6vw,88px);padding-top:60px;padding-bottom:72px}
+body[data-page-template="home"] .intro-visual{min-height:440px}
+body[data-page-template="home"] .collections .collection-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body[data-page-template="home"] .collection-card{min-height:270px;aspect-ratio:3/4}
+body[data-page-template="home"] .new-arrivals{padding-top:48px}
+@media(max-width:760px){
+ body[data-page-template="restaurant"] .site-header,body[data-page-template="hardware"] .site-header{display:flex;flex-direction:column;align-items:center}
+ body[data-page-template="restaurant"] .brand-tagline,body[data-page-template="hardware"] .brand-tagline{display:none}
+ body[data-page-template="hardware"] .collections{display:block}
+ body[data-page-template="hardware"] .collections .section-heading{position:static}
+ body[data-page-template="hardware"] .collections .collection-grid{grid-template-columns:1fr}
+ body[data-page-template="fashion"] .intro{grid-template-columns:1fr}
+ body[data-page-template="fashion"] .intro-visual{order:0;min-height:340px}
+ body[data-page-template="fashion"] .collections .collection-grid{grid-template-columns:1fr 1fr}
+ body[data-page-template="fashion"] .collection-card:first-child{grid-row:auto;min-height:230px}
+ body[data-page-template="home"] .collections .collection-grid{grid-template-columns:1fr 1fr}
+}
