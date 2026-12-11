@@ -68,7 +68,7 @@ async function loadHomepageSettings() {
 function applyHomepageSettings() {
   const config = { ...HOME_DEFAULTS, ...(homepageSettings || {}) };
   const requestedPageTemplate = String(config.page_template || "fashion").toLowerCase();
-  const pageTemplate = ["restaurant", "hardware", "fashion", "home"].includes(requestedPageTemplate) ? requestedPageTemplate : "fashion";
+  const pageTemplate = ["original", "restaurant", "hardware", "fashion", "home"].includes(requestedPageTemplate) ? requestedPageTemplate : "fashion";
   document.body.dataset.pageTemplate = pageTemplate;
   document.documentElement.dataset.pageTemplate = pageTemplate;
   const palette = HOME_PALETTES[config.palette_id] || HOME_PALETTES.lily_signature;
