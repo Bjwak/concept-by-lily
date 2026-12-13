@@ -31,39 +31,63 @@ function renderPublicBrandName(node, value, config = {}) {
   });
 }
 
-const HOME_DEFAULTS = {
-  // La paleta original se conserva porque palette_id aún no está guardado en Producción.
-  palette_id: "lily_signature",
-  page_template: "fashion",
-  section_background_mode: "palette",
-  section_background_hero: "#fffaf5",
-  section_background_content: "#fffaf5",
-  visible_store_ids: [],
-  sections: {},
-  texts: {},
-  cards: {}
-};
+const HOMEPAGE_QUERY_ATTEMPTS = 3;
+const HOMEPAGE_QUERY_TIMEOUT_MS = 7000;
+const HOMEPAGE_RETRY_DELAYS_MS = [800, 1600];
 
-async function loadHomepageSettings() {
-  const { data, error } = await supabase.from("homepage_settings")
-    .select("settings").eq("id", 1).maybeSingle();
-  if (error) {
-    console.warn("No se pudo cargar la configuración de la portada:", error.message);
-    homepageSettings = null;
-  } else {
-    homepageSettings = data?.settings || null;
-  }
-  if (homepageSettings?.homepage_enabled === false) {
-    const { data: directStores, error: storeError } = await supabase.from("stores")
-      .select("slug").eq("is_active", true).eq("catalog_enabled", true).order("homepage_order");
-    if (!storeError) {
-      const target = directStores?.length === 1 ? "?tienda=" + encodeURIComponent(directStores[0].slug) : "";
-      window.location.replace("catalogo/index.html" + target);
-      return;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function queryHomepageWithRetry(label, queryFactory, validate = value => value) {
+  let lastError;
+  for (let attempt = 1; attempt <= HOMEPAGE_QUERY_ATTEMPTS; attempt++) {
+    let timeoutId;
+    try {
+      const result = await Promise.race([
+        queryFactory(),
+        new Promise((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error("Tiempo de espera agotado (" + HOMEPAGE_QUERY_TIMEOUT_MS + " ms)")),
+            HOMEPAGE_QUERY_TIMEOUT_MS
+          );
+        })
+      ]);
+      if (result?.error) throw result.error;
+      return validate(result?.data);
+    } catch (error) {
+      lastError = error;
+      console.warn("Intento " + attempt + "/" + HOMEPAGE_QUERY_ATTEMPTS + " al cargar " + label + ":", error?.message || error);
+      if (attempt < HOMEPAGE_QUERY_ATTEMPTS) await wait(HOMEPAGE_RETRY_DELAYS_MS[attempt - 1] || 1600);
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
-  applyHomepageSettings();
-  document.body.classList.remove("homepage-config-loading");
+  throw new Error("No se pudo cargar " + label + " después de " + HOMEPAGE_QUERY_ATTEMPTS + " intentos: " + (lastError?.message || "error desconocido"));
+}
+
+async function loadHomepageSettings() {
+  const settings = await queryHomepageWithRetry(
+    "la configuración de portada",
+    () => supabase.from("homepage_settings").select("settings").eq("id", 1).maybeSingle(),
+    data => {
+      if (!data?.settings || typeof data.settings !== "object" || Array.isArray(data.settings)) {
+        throw new Error("La consulta no devolvió una configuración válida para homepage_settings.");
+      }
+      return data.settings;
+    }
+  );
+  homepageSettings = settings;
+
+  if (homepageSettings.homepage_enabled === false) {
+    const directStores = await queryHomepageWithRetry(
+      "las tiendas activas",
+      () => supabase.from("stores").select("slug").eq("is_active", true).eq("catalog_enabled", true).order("homepage_order"),
+      data => data || []
+    );
+    const target = directStores.length === 1 ? "?tienda=" + encodeURIComponent(directStores[0].slug) : "";
+    window.location.replace("catalogo/index.html" + target);
+    return false;
+  }
+  return true;
 }
 
 
@@ -97,9 +121,10 @@ function renderStaticPublicTemplate(template) {
 }
 
 function applyHomepageSettings() {
-  let config = { ...HOME_DEFAULTS, ...(homepageSettings || {}) };
-  const requestedPageTemplate = String(config.page_template || "fashion").toLowerCase();
-  const pageTemplate = ["original", "restaurant", "hardware", "fashion", "home"].includes(requestedPageTemplate) ? requestedPageTemplate : "fashion";
+  if (!homepageSettings) throw new Error("Se canceló la aplicación de la portada: homepage_settings no está disponible.");
+  let config = { ...homepageSettings };
+  const requestedPageTemplate = String(config.page_template || "original").toLowerCase();
+  const pageTemplate = ["original", "restaurant", "hardware", "fashion", "home"].includes(requestedPageTemplate) ? requestedPageTemplate : "original";
   const presetTemplate = pageTemplate !== "original";
   if (presetTemplate) {
     const fixedPalette = { restaurant: "cocoa_blush", hardware: "sage_cream", fashion: "lily_signature", home: "sage_cream" }[pageTemplate];
@@ -137,8 +162,8 @@ function applyHomepageSettings() {
     new_eyebrow: PUBLIC_TEMPLATE_COPY[pageTemplate].newEyebrow, new_title: PUBLIC_TEMPLATE_COPY[pageTemplate].newTitle, new_aside: PUBLIC_TEMPLATE_COPY[pageTemplate].newAside,
     closing_text: PUBLIC_TEMPLATE_COPY[pageTemplate].closing, closing_brand: config.brand_name || ""
   } : (config.texts || {});
-  const sections = { ...HOME_DEFAULTS.sections, ...(config.sections || {}) };
-  const visibleIds = new Set(Array.isArray(config.visible_store_ids) ? config.visible_store_ids : HOME_DEFAULTS.visible_store_ids);
+  const sections = config.sections || {};
+  const visibleIds = new Set(Array.isArray(config.visible_store_ids) ? config.visible_store_ids : []);
   configuredHomepageStoreIds = visibleIds;
 
   document.querySelectorAll("[data-home-section]").forEach(section => {
@@ -419,17 +444,16 @@ function applyHomepageSettings() {
 }
 
 async function loadStoreVisibility() {
-  const { data, error } = await supabase.from("stores")
-    .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
-    .order("homepage_order").order("name");
-  if (error) {
-    console.warn("No se pudo consultar el estado de las tiendas:", error.message);
-    return null;
-  }
-  storeRows = data || [];
+  const data = await queryHomepageWithRetry(
+    "el estado de las tiendas",
+    () => supabase.from("stores")
+      .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
+      .order("homepage_order").order("name"),
+    rows => rows || []
+  );
+  storeRows = data;
   STORE_LINKS = Object.fromEntries(storeRows.map(store => [store.id, store.slug]));
   activeStoreIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false).map(store => store.id));
-  applyHomepageSettings();
   return activeStoreIds;
 }
 
@@ -526,17 +550,28 @@ async function loadNewArrivals() {
   }
 }
 
-const withHomepageTimeout = (promise, label) => Promise.race([
-  promise,
-  new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo de espera agotado al cargar " + label)), 10000))
-]);
-Promise.allSettled([
-  withHomepageTimeout(loadHomepageSettings(), "la configuración de portada"),
-  withHomepageTimeout(loadStoreVisibility(), "las tiendas")
-]).then(() => {
-  applyHomepageSettings();
-  return loadNewArrivals();
-}).catch(error => {
-  console.error("No se pudo iniciar la portada:", error);
-  loadNewArrivals();
-});
+async function initializePublicHomepage() {
+  try {
+    const [settingsLoaded, storesLoaded] = await Promise.all([
+      loadHomepageSettings(),
+      loadStoreVisibility()
+    ]);
+    if (settingsLoaded === false || storesLoaded === false) return;
+    applyHomepageSettings();
+    document.body.classList.remove("homepage-config-loading");
+    await loadNewArrivals();
+  } catch (error) {
+    console.error("No se pudo iniciar la portada después de agotar los reintentos:", error);
+    const main = document.querySelector("main");
+    if (main) {
+      const notice = document.createElement("section");
+      notice.setAttribute("role", "alert");
+      notice.style.cssText = "min-height:45vh;display:grid;place-content:center;text-align:center;padding:32px 20px;color:#49343f";
+      notice.innerHTML = '<h1 style="font-size:clamp(1.5rem,4vw,2.2rem)">No pudimos cargar la tienda</h1><p style="max-width:34rem;line-height:1.6">No fue posible recuperar la configuración de la página. No mostraremos una plantilla alternativa ni datos predeterminados. Actualiza la página para volver a intentarlo.</p>';
+      main.replaceChildren(notice);
+    }
+    document.body.classList.remove("homepage-config-loading");
+  }
+}
+
+initializePublicHomepage();
