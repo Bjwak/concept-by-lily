@@ -63,11 +63,14 @@ async function retryHomepageQuery(queryFactory, label, attempts = 5) {
 }
 
 async function loadHomepageSettings() {
-  const data = await retryHomepageQuery(
-    () => supabase.from("homepage_settings").select("settings").eq("id", 1).maybeSingle(),
+  const settings = await retryHomepageQuery(
+    async () => {
+      const result = await supabase.from("homepage_settings").select("settings").eq("id", 1).maybeSingle();
+      return { data: result.data?.settings ?? null, error: result.error };
+    },
     "Consulta de configuración de portada"
   );
-  homepageSettings = data?.settings || null;
+  homepageSettings = settings;
   if (!homepageSettings || typeof homepageSettings !== "object") {
     throw new Error("La configuración de portada está vacía. No se aplicarán valores predeterminados.");
   }
