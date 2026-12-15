@@ -44,26 +44,42 @@ const HOME_DEFAULTS = {
   cards: {}
 };
 
-async function loadHomepageSettings() {
-  const { data, error } = await supabase.from("homepage_settings")
-    .select("settings").eq("id", 1).maybeSingle();
-  if (error) {
-    console.warn("No se pudo cargar la configuración de la portada:", error.message);
-    homepageSettings = null;
-  } else {
-    homepageSettings = data?.settings || null;
-  }
-  if (homepageSettings?.homepage_enabled === false) {
-    const { data: directStores, error: storeError } = await supabase.from("stores")
-      .select("slug").eq("is_active", true).eq("catalog_enabled", true).order("homepage_order");
-    if (!storeError) {
-      const target = directStores?.length === 1 ? "?tienda=" + encodeURIComponent(directStores[0].slug) : "";
-      window.location.replace("catalogo/index.html" + target);
-      return;
+async function retryHomepageQuery(queryFactory, label, attempts = 5) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const result = await queryFactory();
+      if (result.error) throw result.error;
+      if (result.data == null) throw new Error("La consulta no devolvió datos.");
+      if (attempt > 1) console.info(label + " se recuperó en el intento " + attempt + ".");
+      return result.data;
+    } catch (error) {
+      lastError = error;
+      console.warn(label + " falló (" + attempt + "/" + attempts + "):", error?.message || error);
+      if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, 500 * attempt));
     }
   }
-  applyHomepageSettings();
-  document.body.classList.remove("homepage-config-loading");
+  throw new Error(label + " no respondió después de " + attempts + " intentos: " + (lastError?.message || "Error desconocido"));
+}
+
+async function loadHomepageSettings() {
+  const data = await retryHomepageQuery(
+    () => supabase.from("homepage_settings").select("settings").eq("id", 1).maybeSingle(),
+    "Consulta de configuración de portada"
+  );
+  homepageSettings = data?.settings || null;
+  if (!homepageSettings || typeof homepageSettings !== "object") {
+    throw new Error("La configuración de portada está vacía. No se aplicarán valores predeterminados.");
+  }
+  if (homepageSettings.homepage_enabled === false) {
+    const directStores = await retryHomepageQuery(
+      () => supabase.from("stores").select("slug").eq("is_active", true).eq("catalog_enabled", true).order("homepage_order"),
+      "Consulta de tiendas activas"
+    );
+    const target = directStores.length === 1 ? "?tienda=" + encodeURIComponent(directStores[0].slug) : "";
+    window.location.replace("catalogo/index.html" + target);
+    return;
+  }
 }
 
 
@@ -419,17 +435,15 @@ function applyHomepageSettings() {
 }
 
 async function loadStoreVisibility() {
-  const { data, error } = await supabase.from("stores")
-    .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
-    .order("homepage_order").order("name");
-  if (error) {
-    console.warn("No se pudo consultar el estado de las tiendas:", error.message);
-    return null;
-  }
+  const data = await retryHomepageQuery(
+    () => supabase.from("stores")
+      .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
+      .order("homepage_order").order("name"),
+    "Consulta de tiendas"
+  );
   storeRows = data || [];
   STORE_LINKS = Object.fromEntries(storeRows.map(store => [store.id, store.slug]));
   activeStoreIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false).map(store => store.id));
-  applyHomepageSettings();
   return activeStoreIds;
 }
 
@@ -526,17 +540,23 @@ async function loadNewArrivals() {
   }
 }
 
-const withHomepageTimeout = (promise, label) => Promise.race([
-  promise,
-  new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo de espera agotado al cargar " + label)), 10000))
-]);
-Promise.allSettled([
-  withHomepageTimeout(loadHomepageSettings(), "la configuración de portada"),
-  withHomepageTimeout(loadStoreVisibility(), "las tiendas")
+Promise.all([
+  loadHomepageSettings(),
+  loadStoreVisibility()
 ]).then(() => {
   applyHomepageSettings();
+  document.body.classList.remove("homepage-config-loading");
   return loadNewArrivals();
 }).catch(error => {
-  console.error("No se pudo iniciar la portada:", error);
-  loadNewArrivals();
+  console.error("No se pudo cargar la portada; no se aplicará una configuración predeterminada:", error);
+  let notice = document.getElementById("homepage-load-error");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "homepage-load-error";
+    notice.setAttribute("role", "alert");
+    notice.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;background:#fffaf5;color:#49343f;text-align:center;font:500 16px/1.5 system-ui,sans-serif";
+    notice.innerHTML = '<strong style="font-size:22px">Estamos conectando con la tienda</strong><span>No pudimos recuperar la configuración todavía. No mostraremos una portada predeterminada.</span><button type="button" style="border:0;border-radius:999px;padding:12px 22px;background:#6b4a5a;color:white;font-weight:600;cursor:pointer">Volver a intentar</button>';
+    notice.querySelector("button").addEventListener("click", () => window.location.reload());
+    document.body.appendChild(notice);
+  }
 });
