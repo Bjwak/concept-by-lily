@@ -444,14 +444,13 @@ function applyHomepageSettings() {
 }
 
 async function loadStoreVisibility() {
-  const data = await queryHomepageWithRetry(
-    "el estado de las tiendas",
+  const data = await retryHomepageQuery(
     () => supabase.from("stores")
       .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
       .order("homepage_order").order("name"),
-    rows => rows || []
+    "Consulta de tiendas"
   );
-  storeRows = data;
+  storeRows = data || [];
   STORE_LINKS = Object.fromEntries(storeRows.map(store => [store.id, store.slug]));
   activeStoreIds = new Set(storeRows.filter(store => store.is_active && store.catalog_enabled !== false).map(store => store.id));
   return activeStoreIds;
