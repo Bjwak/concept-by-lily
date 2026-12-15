@@ -583,6 +583,33 @@ body.homepage-config-loading main, body.homepage-config-loading .site-header, bo
 .homepage-background-layer.has-video::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,250,252,.38),rgba(255,250,252,.38));pointer-events:none}
 .homepage-background-layer .homepage-background-video.is-unavailable{display:none}
 
+/* En móvil, apilar las tiendas en el orden configurado y usar todo el ancho.
+   El mosaico con tarjetas altas y laterales queda reservado para escritorio. */
+@media (max-width: 760px) {
+  body[data-page-template] .collections .collection-grid[data-template="three"] {
+    display: grid !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    grid-template-areas: none !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: auto !important;
+    aspect-ratio: auto !important;
+  }
+
+  body[data-page-template] .collections .collection-grid[data-template="three"] .collection-card {
+    grid-area: auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+}
+
 
 /* Fondo audiovisual global: las secciones dejan ver el mismo fondo continuo. */
 body.homepage-has-background{background:transparent!important}
