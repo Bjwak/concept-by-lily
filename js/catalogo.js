@@ -45,11 +45,11 @@ async function restoreCartDraft(){
   if(storeResult.error)throw storeResult.error;if(settingsResult.error)throw settingsResult.error;
   const variantById=new Map(variantRows.map(v=>[v.id,v])),productById=new Map(productList.map(p=>[p.id,p])),storeById=new Map((storeResult.data||[]).map(s=>[s.id,s])),settingsByStore=new Map((settingsResult.data||[]).map(s=>[s.store_id,s.settings||{}]));
   let restored=0,removed=0;
-  for(const entry of bundleEntries.values()){const bundle=bundles.find(item=>item.id===entry.bundle_id),quantity=Math.floor(Number(entry.quantity));if(!bundle||!Number.isFinite(quantity)||quantity<1||bundle.items.some(item=>Number(item.variant_stock)<Number(item.quantity)*quantity)){removed++;continue;}const key="bundle:"+bundle.id,originalPrice=bundle.items.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);cart.set(key,{key,bundle_id:bundle.id,store_id:bundle.store_id,store_name:entry.store_name||cfg.storeName||catalogSettings.brand_name||"Concept by Lily",store_slug:entry.store_slug||cfg.storeSlug||null,name:bundle.name,price:Number(bundle.price),originalPrice,currency:bundle.currency||catalogSettings.currency_code||"NIO",quantity,stock:Math.min(...bundle.items.map(item=>Math.floor(Number(item.variant_stock)/Math.max(1,Number(item.quantity))))),bundle_items:bundle.items});restored+=quantity;}
+  for(const entry of bundleEntries.values()){const bundle=bundles.find(item=>item.id===entry.bundle_id),quantity=Math.floor(Number(entry.quantity));if(!bundle||!Number.isFinite(quantity)||quantity<1||bundle.items.some(item=>cartReservedVariantQuantity(item.variant_id)+Number(item.quantity)*quantity>Number(item.variant_stock))){removed++;continue;}const key="bundle:"+bundle.id,originalPrice=bundle.items.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);cart.set(key,{key,bundle_id:bundle.id,store_id:bundle.store_id,store_name:entry.store_name||cfg.storeName||catalogSettings.brand_name||"Concept by Lily",store_slug:entry.store_slug||cfg.storeSlug||null,name:bundle.name,price:Number(bundle.price),originalPrice,currency:bundle.currency||catalogSettings.currency_code||"NIO",quantity,stock:Math.min(...bundle.items.map(item=>Math.floor(Number(item.variant_stock)/Math.max(1,Number(item.quantity))))),bundle_items:bundle.items});restored+=quantity;}
   for(const entry of unique){
    const v=variantById.get(entry.variant_id),product=v&&productById.get(v.product_id),store=product&&storeById.get(product.store_id),quantity=Math.floor(Number(entry.quantity));
    if(!product||!v||!Number.isFinite(quantity)||quantity<1||Number(v.stock)<1){removed++;continue;}
-   const available=Math.min(quantity,Number(v.stock)),pInfo=pricing(product,v),key=product.id+":"+v.id,settings=settingsByStore.get(product.store_id)||{};
+   const available=Math.min(quantity,Math.max(0,Number(v.stock)-cartReservedVariantQuantity(v.id))),pInfo=pricing(product,v),key=product.id+":"+v.id,settings=settingsByStore.get(product.store_id)||{};
    cart.set(key,{key,variant_id:v.id,product_id:product.id,store_id:product.store_id,store_name:store?.name||entry.store_name||"Concept by Lily",store_slug:store?.slug||entry.store_slug||null,name:product.name,price:Number(pInfo.final),originalPrice:Number(pInfo.original),discounted:pInfo.active,currency:settings.currency_code||product.currency||"NIO",attributes:attrs(v),quantity:available,stock:Number(v.stock)});
    restored+=available;if(available<quantity)removed++;
   }
@@ -381,13 +381,21 @@ function showProductCardAdded(productId,variantQuantity){
   if(status)status.textContent="✓ Tienes "+variantQuantity+" unidad"+(variantQuantity===1?"":"es")+" de esta variante en tu carrito.";
  }
 }
+function cartReservedVariantQuantity(variantId){
+ let reserved=0;
+ for(const item of cart.values()){
+  if(item.bundle_id){for(const component of item.bundle_items||[])if(component.variant_id===variantId)reserved+=Number(component.quantity||0)*Number(item.quantity||0);}
+  else if(item.variant_id===variantId)reserved+=Number(item.quantity||0);
+ }
+ return reserved;
+}
 function add(id,sourceButton){
  if(cartRestoreFailed){showCartToast("No pudimos recuperar tu carrito global. Recarga el catálogo antes de agregar productos.");return false}
  const p=products.find(x=>x.id===id),v=variant(p);if(!p||!v||Number(v.stock)<=0)return false;
  const key=p.id+":"+v.id,now=Date.now(),until=addCooldown.get(key)||0;
  if(now<until){showCartToast("Espera un instante para agregar otra unidad.");return false}
  const item=cart.get(key),qty=(item?.quantity||0)+1;
- if(qty>Number(v.stock)){showCartToast("No hay más unidades disponibles.");return false}
+ if(cartReservedVariantQuantity(v.id)+1>Number(v.stock)){showCartToast("No hay más unidades disponibles para esta variante.");return false}
  addCooldown.set(key,now+750);
  const pricingInfo=pricing(p,v);
  cart.set(key,{key,variant_id:v.id,product_id:p.id,store_id:p.store_id||cfg.storeId,store_name:cfg.storeName||catalogSettings.brand_name||'Concept by Lily',store_slug:cfg.storeSlug||null,name:p.name,price:Number(pricingInfo.final),originalPrice:Number(pricingInfo.original),discounted:pricingInfo.active,currency:currencyOf(p),attributes:attrs(v),quantity:qty,stock:Number(v.stock)});
@@ -408,7 +416,7 @@ function add(id,sourceButton){
 function addBundleToCart(id,sourceButton){
  if(cartRestoreFailed){showCartToast("No pudimos recuperar tu carrito global. Recarga el catálogo antes de agregar productos.");return false}
  const bundle=bundles.find(item=>item.id===id);if(!bundle||!bundle.items?.length)return false;
- if(bundle.items.some(item=>Number(item.variant_stock)<Number(item.quantity))){showCartToast("Este combo ya no tiene existencias suficientes.");return false}
+ if(bundle.items.some(item=>cartReservedVariantQuantity(item.variant_id)+Number(item.quantity)>Number(item.variant_stock))){showCartToast("No hay existencias suficientes para todos los productos de este combo.");return false}
  const key="bundle:"+bundle.id,existing=cart.get(key),quantity=(existing?.quantity||0)+1;
  const maxQuantity=Math.min(...bundle.items.map(item=>Math.floor(Number(item.variant_stock)/Math.max(1,Number(item.quantity)||1))));
  if(quantity>maxQuantity){showCartToast("No hay existencias suficientes para agregar otro combo.");return false}
