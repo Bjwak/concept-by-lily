@@ -444,11 +444,12 @@ function applyHomepageSettings() {
 }
 
 async function loadStoreVisibility() {
-  const data = await retryHomepageQuery(
+  const data = await queryHomepageWithRetry(
+    "la visibilidad de las tiendas",
     () => supabase.from("stores")
       .select("id,name,slug,is_active,catalog_enabled,show_in_homepage,homepage_order,homepage_card_title,homepage_card_eyebrow,homepage_card_action,homepage_image_path")
       .order("homepage_order").order("name"),
-    "Consulta de tiendas"
+    data => data || []
   );
   storeRows = data || [];
   STORE_LINKS = Object.fromEntries(storeRows.map(store => [store.id, store.slug]));
