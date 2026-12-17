@@ -32,7 +32,7 @@ async function restoreCartDraft(){
   const unique=[...merged.values()],bundleIds=[...bundleEntries.keys()];
   if(!unique.length&&!bundleIds.length){saveCartDraft();return;}
   const variantIds=unique.map(item=>item.variant_id);
-  const {data:variants,error:variantError}=await supabase.from("product_variants").select("id,product_id,sku,attributes,stock,price_override,discount_mode,discount_type,discount_value,discount_starts_at,discount_ends_at,is_active").in("id",variantIds).eq("is_active",true);
+  const {data:variants,error:variantError}=variantIds.length?await supabase.from("product_variants").select("id,product_id,sku,attributes,stock,price_override,discount_mode,discount_type,discount_value,discount_starts_at,discount_ends_at,is_active").in("id",variantIds).eq("is_active",true):{data:[],error:null};
   if(variantError)throw variantError;
   const variantRows=variants||[],productIds=[...new Set(variantRows.map(v=>v.product_id))];
   const {data:productRows,error:productError}=productIds.length?await supabase.from("products").select("id,store_id,name,price,currency,is_active,is_archived,discount_type,discount_value,discount_starts_at,discount_ends_at").in("id",productIds).eq("is_active",true).eq("is_archived",false):{data:[],error:null};
