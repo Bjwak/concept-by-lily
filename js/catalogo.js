@@ -298,12 +298,12 @@ function bundleCard(bundle){
  const images=(bundle.images||[]).slice(0,4),cover=bundle.cover_image_path?url(bundle.cover_image_path):"";
  const media=cover?`<img class="product-image" src="${esc(cover)}" alt="${esc(bundle.name)}" loading="lazy">`:images.length?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;width:100%;height:100%;overflow:hidden">${images.map(image=>`<img src="${esc(url(image.image_path))}" alt="" loading="lazy" style="width:100%;height:100%;min-height:90px;object-fit:cover">`).join("")}</div>`:'<div class="image-placeholder">Combo sin fotografías</div>';
  const items=(bundle.items||[]).map(item=>`${esc(item.product_name)}${item.variant_label?` · ${esc(item.variant_label)}`:""} × ${Number(item.quantity)||1}`).join(" · ");
- return `<article class="product-card bundle-product-card"><div class="product-card-open"><div class="product-image-wrap">${media}<span class="bundle-card-badge">COMBO</span></div><div class="product-content"><p class="product-category">${esc(bundle.category?.name||"Combos")}</p><h2>${esc(bundle.name)}</h2><p class="bundle-card-items">${items}</p>${catalogSettings.show_prices?`<div class="product-price"><strong class="price-current">${money(bundle.price,bundle.currency||"NIO")}</strong></div>`:""}<span class="quick-view-hint">Paquete de ${(bundle.items||[]).length} productos</span></div></div></article>`;
+ return `<article class="product-card bundle-product-card"><div class="product-card-open"><div class="product-image-wrap">${media}<span class="bundle-card-badge" style="position:absolute;top:12px;left:12px;z-index:2;padding:6px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;letter-spacing:.08em">COMBO</span></div><div class="product-content"><p class="product-category">${esc(bundle.category?.name||"Combos")}</p><h2>${esc(bundle.name)}</h2><p class="bundle-card-items">${items}</p>${catalogSettings.show_prices?`<div class="product-price"><strong class="price-current">${money(bundle.price,bundle.currency||"NIO")}</strong></div>`:""}<span class="quick-view-hint">Paquete de ${(bundle.items||[]).length} productos</span></div></div></article>`;
 }
 function renderProducts(){
  const q=norm($("productSearch").value);
  const list=products.filter(p=>(catalogSettings.show_out_of_stock||p.variants.some(v=>Number(v.stock)>0))&&(activeCategory==="all"||p.category_id===activeCategory)&&norm([p.name,p.description,p.category?.name].join(" ")).includes(q));
- const bundleList=bundles.filter(bundle=>(activeCategory==="all"||bundle.category_id===activeCategory)&&norm([bundle.name,bundle.description,bundle.category?.name,"combo"].join(" ")).includes(q));
+ const bundleList=bundles.filter(bundle=>(catalogSettings.show_out_of_stock||bundle.items.every(item=>Number(item.variant_stock)>=Number(item.quantity)))&&(activeCategory==="all"||bundle.category_id===activeCategory)&&norm([bundle.name,bundle.description,bundle.category?.name,"combo"].join(" ")).includes(q));
  const total=list.length+bundleList.length;
  $("productCount").textContent=[list.length?`${list.length} ${list.length===1?"producto":"productos"}`:"",bundleList.length?`${bundleList.length} ${bundleList.length===1?"combo":"combos"}`:""].filter(Boolean).join(" · ")||"0 productos";
  if(!total){
@@ -652,7 +652,7 @@ async function load(){
    const items=bundleItems.filter(item=>item.bundle_id===bundle.id).map(item=>{
     const product=productById.get(item.product_id),selectedVariant=variantById.get(item.variant_id);
     const variantLabel=selectedVariant?Object.entries(selectedVariant.attributes||{}).map(([key,value])=>`${key}: ${value}`).join(" · "):"";
-    return {...item,product_name:product?.name||"Producto",variant_label:variantLabel};
+    return {...item,product_name:product?.name||"Producto",variant_label:variantLabel,variant_stock:Number(selectedVariant?.stock||0)};
    });
    const images=bundleImageRows.filter(row=>row.bundle_id===bundle.id).map(row=>imageById.get(row.product_image_id)).filter(Boolean);
    return {...bundle,category:cm.get(bundle.category_id),items,images};
