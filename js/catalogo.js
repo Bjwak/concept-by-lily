@@ -294,11 +294,30 @@ function renderQuickView(id){
  body.querySelector("[data-modal-add]")?.addEventListener("click",e=>add(id,e.currentTarget));
 }
 function closeQuickView(fromPopState=false){const modal=$("quickViewModal");if(!modal.classList.contains("open"))return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open");quickViewProductId=null;if(quickViewHistoryOpen){quickViewHistoryOpen=false;if(!fromPopState)history.back();}}
+let quickViewBundleImageIndex=0;
+function renderBundleQuickView(id){
+ const bundle=bundles.find(item=>item.id===id);if(!bundle)return;
+ quickViewProductId="bundle:"+id;
+ const images=[...(bundle.cover_image_path?[{image_path:bundle.cover_image_path,id:"bundle-cover"}]:[]),...(bundle.images||[])].filter((image,index,array)=>image.image_path&&array.findIndex(other=>other.image_path===image.image_path)===index);
+ if(quickViewBundleImageIndex>=images.length)quickViewBundleImageIndex=0;
+ const activeImage=images[quickViewBundleImageIndex];
+ const modal=$("quickViewModal"),body=$("quickViewBody");
+ const items=(bundle.items||[]).map(item=>'<li class="bundle-detail-item"><div><strong>'+esc(item.product_name)+'</strong>'+(item.variant_label?'<small>'+esc(item.variant_label)+'</small>':'')+'</div><span>× '+(Number(item.quantity)||1)+'</span></li>').join("");
+ body.innerHTML='<div class="quick-view-layout"><div class="quick-view-gallery"><div class="quick-view-media">'+(activeImage?'<img class="quick-view-main-image" src="'+esc(url(activeImage.image_path))+'" alt="'+esc(bundle.name)+'">':'<div class="image-placeholder">Combo sin fotografías</div>')+(images.length>1?'<button type="button" class="gallery-arrow gallery-prev" data-bundle-prev aria-label="Imagen anterior">‹</button><button type="button" class="gallery-arrow gallery-next" data-bundle-next aria-label="Imagen siguiente">›</button>':'')+'</div>'+(images.length>1?'<div class="quick-view-thumbnails">'+images.map((image,index)=>'<button type="button" class="quick-view-thumb '+(index===quickViewBundleImageIndex?'active':'')+'" data-bundle-image="'+index+'" aria-label="Ver imagen '+(index+1)+'"><img src="'+esc(url(image.image_path))+'" alt=""></button>').join("")+'</div><p class="gallery-counter">'+(quickViewBundleImageIndex+1)+' de '+images.length+' imágenes</p>':'')+'</div><div class="quick-view-info"><p class="product-category">Combo · '+esc(bundle.category?.name||"Combos")+'</p><h2>'+esc(bundle.name)+'</h2>'+(catalogSettings.show_prices?'<div class="product-price"><strong class="price-current">'+money(bundle.price,bundle.currency||"NIO")+'</strong></div>':'')+(catalogSettings.show_descriptions&&bundle.description?'<section class="quick-view-description"><h3>Descripción</h3><p>'+esc(bundle.description)+'</p></section>':'')+'<section class="quick-view-description"><h3>Este combo incluye</h3><ul class="bundle-detail-list">'+items+'</ul></section><p class="bundle-detail-count">Paquete de '+(bundle.items||[]).length+' productos</p></div></div>';
+ if(!quickViewHistoryOpen){history.pushState({...history.state,conceptQuickView:true},"",location.href);quickViewHistoryOpen=true;}
+ modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");
+ const showImage=index=>{quickViewBundleImageIndex=(index+images.length)%images.length;renderBundleQuickView(id)};
+ body.querySelectorAll("[data-bundle-image]").forEach(button=>button.onclick=()=>showImage(Number(button.dataset.bundleImage)));
+ body.querySelector("[data-bundle-prev]")?.addEventListener("click",()=>showImage(quickViewBundleImageIndex-1));
+ body.querySelector("[data-bundle-next]")?.addEventListener("click",()=>showImage(quickViewBundleImageIndex+1));
+ const mainImage=body.querySelector(".quick-view-main-image");
+ if(mainImage){mainImage.style.cursor="zoom-in";mainImage.addEventListener("click",()=>openCatalogImageLightbox(url(activeImage.image_path),bundle.name));}
+}
 function bundleCard(bundle){
  const images=(bundle.images||[]).slice(0,4),cover=bundle.cover_image_path?url(bundle.cover_image_path):"";
  const media=cover?`<img class="product-image" src="${esc(cover)}" alt="${esc(bundle.name)}" loading="lazy">`:images.length?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;width:100%;height:100%;overflow:hidden">${images.map(image=>`<img src="${esc(url(image.image_path))}" alt="" loading="lazy" style="width:100%;height:100%;min-height:90px;object-fit:cover">`).join("")}</div>`:'<div class="image-placeholder">Combo sin fotografías</div>';
  const items=(bundle.items||[]).map(item=>`${esc(item.product_name)}${item.variant_label?` · ${esc(item.variant_label)}`:""} × ${Number(item.quantity)||1}`).join(" · ");
- return `<article class="product-card bundle-product-card"><div class="product-card-open"><div class="product-image-wrap">${media}<span class="bundle-card-badge" style="position:absolute;top:12px;left:12px;z-index:2;padding:6px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;letter-spacing:.08em">COMBO</span></div><div class="product-content"><p class="product-category">${esc(bundle.category?.name||"Combos")}</p><h2>${esc(bundle.name)}</h2><p class="bundle-card-items">${items}</p>${catalogSettings.show_prices?`<div class="product-price"><strong class="price-current">${money(bundle.price,bundle.currency||"NIO")}</strong></div>`:""}<span class="quick-view-hint">Paquete de ${(bundle.items||[]).length} productos</span></div></div></article>`;
+ return `<article class="product-card bundle-product-card"><button type="button" class="product-card-open" data-open-bundle="${esc(bundle.id)}" aria-label="Ver detalles de ${esc(bundle.name)}"><div class="product-image-wrap">${media}<span class="bundle-card-badge" style="position:absolute;top:12px;left:12px;z-index:2;padding:6px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;letter-spacing:.08em">COMBO</span></div><div class="product-content"><p class="product-category">${esc(bundle.category?.name||"Combos")}</p><h2>${esc(bundle.name)}</h2><p class="bundle-card-items">${items}</p>${catalogSettings.show_prices?`<div class="product-price"><strong class="price-current">${money(bundle.price,bundle.currency||"NIO")}</strong></div>`:""}<span class="quick-view-hint">Ver detalles y fotografías</span></div></button></article>`;
 }
 function renderProducts(){
  const q=norm($("productSearch").value);
@@ -324,6 +343,7 @@ function renderProducts(){
  const groups=[...grouped.entries()].sort((a,b)=>(categoryOrder.get(a[0])??9999)-(categoryOrder.get(b[0])??9999)||a[1].name.localeCompare(b[1].name,"es"));
  $("productsContainer").innerHTML=groups.map(([id,group])=>{const count=group.products.length+group.bundles.length;return `<section class="category-group" data-category-group="${esc(id)}"><header class="category-heading"><div class="category-heading-copy"><span class="category-eyebrow">Explora la colección</span><h2>${esc(group.name)}</h2></div><span class="category-heading-count">${count} ${count===1?"artículo":"artículos"}</span></header><div class="category-products">${group.products.map(card).join("")}${group.bundles.map(bundleCard).join("")}</div></section>`}).join("");
  $("productsContainer").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>renderQuickView(b.dataset.open));
+ $("productsContainer").querySelectorAll("[data-open-bundle]").forEach(b=>b.onclick=()=>{quickViewBundleImageIndex=0;renderBundleQuickView(b.dataset.openBundle)});
 }
 const addCooldown=new Map();
 function ensureCartFeedback(){
