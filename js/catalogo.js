@@ -9,7 +9,7 @@ const cartStorageKey=()=> "concept-by-lily:cart:global:ftzfsxcnfcqdmwhpardt";
 function saveCartDraft(){
  if(cartRestoreFailed)return;
  try{
-  const draft=[...cart.values()].map(item=>({variant_id:item.variant_id,store_id:item.store_id||cfg.storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",store_slug:item.store_slug||cfg.storeSlug||null,quantity:item.quantity}));
+  const draft=[...cart.values()].map(item=>({variant_id:item.variant_id||null,bundle_id:item.bundle_id||null,store_id:item.store_id||cfg.storeId,store_name:item.store_name||cfg.storeName||"Concept by Lily",store_slug:item.store_slug||cfg.storeSlug||null,quantity:item.quantity}));
   if(draft.length)localStorage.setItem(cartStorageKey(),JSON.stringify({version:2,updatedAt:Date.now(),items:draft,request_ids:Object.fromEntries(activeOrderRequestIds||[]),global_request_id:activeGlobalRequestId}));
   else localStorage.removeItem(cartStorageKey());
  }catch(e){console.warn("No se pudo guardar el carrito global:",e)}
@@ -27,10 +27,10 @@ async function restoreCartDraft(){
   if(legacyStoreError)throw legacyStoreError;
   const validLegacyStoreIds=new Set((legacyStores||[]).map(store=>store.id));
   for(const key of legacyKeys){const storeId=key.slice(legacyPrefix.length);if(!validLegacyStoreIds.has(storeId))continue;const legacyRaw=localStorage.getItem(key);if(!legacyRaw)continue;const legacy=JSON.parse(legacyRaw);if(Array.isArray(legacy.items)){entries.push(...legacy.items.map(item=>({...item,store_id:storeId})));legacyKeysToRemove.push(key);}}
-  const merged=new Map();
-  for(const entry of entries){const id=String(entry.variant_id||"");const quantity=Math.floor(Number(entry.quantity));if(!id||!Number.isFinite(quantity)||quantity<1)continue;const current=merged.get(id);merged.set(id,{...entry,variant_id:id,quantity:(current?.quantity||0)+quantity});}
-  const unique=[...merged.values()];
-  if(!unique.length){saveCartDraft();return;}
+  const bundleEntries=new Map(),merged=new Map();
+  for(const entry of entries){const quantity=Math.floor(Number(entry.quantity));if(!Number.isFinite(quantity)||quantity<1)continue;if(entry.bundle_id){const id=String(entry.bundle_id),current=bundleEntries.get(id);bundleEntries.set(id,{...entry,bundle_id:id,quantity:(current?.quantity||0)+quantity});continue;}const id=String(entry.variant_id||"");if(!id)continue;const current=merged.get(id);merged.set(id,{...entry,variant_id:id,quantity:(current?.quantity||0)+quantity});}
+  const unique=[...merged.values()],bundleIds=[...bundleEntries.keys()];
+  if(!unique.length&&!bundleIds.length){saveCartDraft();return;}
   const variantIds=unique.map(item=>item.variant_id);
   const {data:variants,error:variantError}=await supabase.from("product_variants").select("id,product_id,sku,attributes,stock,price_override,discount_mode,discount_type,discount_value,discount_starts_at,discount_ends_at,is_active").in("id",variantIds).eq("is_active",true);
   if(variantError)throw variantError;
@@ -45,6 +45,7 @@ async function restoreCartDraft(){
   if(storeResult.error)throw storeResult.error;if(settingsResult.error)throw settingsResult.error;
   const variantById=new Map(variantRows.map(v=>[v.id,v])),productById=new Map(productList.map(p=>[p.id,p])),storeById=new Map((storeResult.data||[]).map(s=>[s.id,s])),settingsByStore=new Map((settingsResult.data||[]).map(s=>[s.store_id,s.settings||{}]));
   let restored=0,removed=0;
+  for(const entry of bundleEntries.values()){const bundle=bundles.find(item=>item.id===entry.bundle_id),quantity=Math.floor(Number(entry.quantity));if(!bundle||!Number.isFinite(quantity)||quantity<1||bundle.items.some(item=>Number(item.variant_stock)<Number(item.quantity)*quantity)){removed++;continue;}const key="bundle:"+bundle.id,originalPrice=bundle.items.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);cart.set(key,{key,bundle_id:bundle.id,store_id:bundle.store_id,store_name:entry.store_name||cfg.storeName||catalogSettings.brand_name||"Concept by Lily",store_slug:entry.store_slug||cfg.storeSlug||null,name:bundle.name,price:Number(bundle.price),originalPrice,currency:bundle.currency||catalogSettings.currency_code||"NIO",quantity,stock:Math.min(...bundle.items.map(item=>Math.floor(Number(item.variant_stock)/Math.max(1,Number(item.quantity))))),bundle_items:bundle.items});restored+=quantity;}
   for(const entry of unique){
    const v=variantById.get(entry.variant_id),product=v&&productById.get(v.product_id),store=product&&storeById.get(product.store_id),quantity=Math.floor(Number(entry.quantity));
    if(!product||!v||!Number.isFinite(quantity)||quantity<1||Number(v.stock)<1){removed++;continue;}
@@ -302,8 +303,10 @@ function renderBundleQuickView(id){
  if(quickViewBundleImageIndex>=images.length)quickViewBundleImageIndex=0;
  const activeImage=images[quickViewBundleImageIndex];
  const modal=$("quickViewModal"),body=$("quickViewBody");
+ const originalTotal=(bundle.items||[]).reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
+ const savings=Math.max(0,originalTotal-Number(bundle.price||0));
  const items=(bundle.items||[]).map(item=>'<li class="bundle-detail-item"><div><strong>'+esc(item.product_name)+'</strong>'+(item.variant_label?'<small>'+esc(item.variant_label)+'</small>':'')+'</div><span>× '+(Number(item.quantity)||1)+'</span></li>').join("");
- body.innerHTML='<div class="quick-view-layout"><div class="quick-view-gallery"><div class="quick-view-media">'+(activeImage?'<img class="quick-view-main-image" src="'+esc(url(activeImage.image_path))+'" alt="'+esc(bundle.name)+'">':'<div class="image-placeholder">Combo sin fotografías</div>')+(images.length>1?'<button type="button" class="gallery-arrow gallery-prev" data-bundle-prev aria-label="Imagen anterior">‹</button><button type="button" class="gallery-arrow gallery-next" data-bundle-next aria-label="Imagen siguiente">›</button>':'')+'</div>'+(images.length>1?'<div class="quick-view-thumbnails">'+images.map((image,index)=>'<button type="button" class="quick-view-thumb '+(index===quickViewBundleImageIndex?'active':'')+'" data-bundle-image="'+index+'" aria-label="Ver imagen '+(index+1)+'"><img src="'+esc(url(image.image_path))+'" alt=""></button>').join("")+'</div><p class="gallery-counter">'+(quickViewBundleImageIndex+1)+' de '+images.length+' imágenes</p>':'')+'</div><div class="quick-view-info"><p class="product-category">Combo · '+esc(bundle.category?.name||"Combos")+'</p><h2>'+esc(bundle.name)+'</h2>'+(catalogSettings.show_prices?'<div class="product-price"><strong class="price-current">'+money(bundle.price,bundle.currency||"NIO")+'</strong></div>':'')+(catalogSettings.show_descriptions&&bundle.description?'<section class="quick-view-description"><h3>Descripción</h3><p>'+esc(bundle.description)+'</p></section>':'')+'<section class="quick-view-description"><h3>Este combo incluye</h3><ul class="bundle-detail-list">'+items+'</ul></section><p class="bundle-detail-count">Paquete de '+(bundle.items||[]).length+' productos</p></div></div>';
+ body.innerHTML='<div class="quick-view-layout"><div class="quick-view-gallery"><div class="quick-view-media">'+(activeImage?'<img class="quick-view-main-image" src="'+esc(url(activeImage.image_path))+'" alt="'+esc(bundle.name)+'">':'<div class="image-placeholder">Combo sin fotografías</div>')+(images.length>1?'<button type="button" class="gallery-arrow gallery-prev" data-bundle-prev aria-label="Imagen anterior">‹</button><button type="button" class="gallery-arrow gallery-next" data-bundle-next aria-label="Imagen siguiente">›</button>':'')+'</div>'+(images.length>1?'<div class="quick-view-thumbnails">'+images.map((image,index)=>'<button type="button" class="quick-view-thumb '+(index===quickViewBundleImageIndex?'active':'')+'" data-bundle-image="'+index+'" aria-label="Ver imagen '+(index+1)+'"><img src="'+esc(url(image.image_path))+'" alt=""></button>').join("")+'</div><p class="gallery-counter">'+(quickViewBundleImageIndex+1)+' de '+images.length+' imágenes</p>':'')+'</div><div class="quick-view-info"><p class="product-category">Combo · '+esc(bundle.category?.name||"Combos")+'</p><h2>'+esc(bundle.name)+'</h2>'+(catalogSettings.show_prices?'<div class="product-price"><strong class="price-current">'+money(bundle.price,bundle.currency||"NIO")+'</strong></div>':'')+(catalogSettings.show_descriptions&&bundle.description?'<section class="quick-view-description"><h3>Descripción</h3><p>'+esc(bundle.description)+'</p></section>':'')+'<section class="quick-view-description"><h3>Este combo incluye</h3><ul class="bundle-detail-list">'+items+'</ul></section><p class="bundle-detail-count">Paquete de '+(bundle.items||[]).length+' productos</p>'+(savings>0?'<p class="bundle-savings">Precio individual: <s>'+money(originalTotal,bundle.currency||"NIO")+'</s> · Ahorras '+money(savings,bundle.currency||"NIO")+'</p>':'')+'<button type="button" class="quick-view-add" data-bundle-add="'+esc(bundle.id)+'">Agregar combo al carrito · '+money(bundle.price,bundle.currency||"NIO")+'</button></div></div>';
  if(!quickViewHistoryOpen){history.pushState({...history.state,conceptQuickView:true},"",location.href);quickViewHistoryOpen=true;}
  modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");
  const showImage=index=>{quickViewBundleImageIndex=(index+images.length)%images.length;renderBundleQuickView(id)};
@@ -312,6 +315,7 @@ function renderBundleQuickView(id){
  body.querySelector("[data-bundle-next]")?.addEventListener("click",()=>showImage(quickViewBundleImageIndex+1));
  const mainImage=body.querySelector(".quick-view-main-image");
  if(mainImage){mainImage.style.cursor="zoom-in";mainImage.addEventListener("click",()=>openCatalogImageLightbox(url(activeImage.image_path),bundle.name));}
+ body.querySelector("[data-bundle-add]")?.addEventListener("click",event=>addBundleToCart(id,event.currentTarget));
 }
 function bundleCard(bundle){
  const images=(bundle.images||[]).slice(0,4),cover=bundle.cover_image_path?url(bundle.cover_image_path):"";
@@ -401,6 +405,19 @@ function add(id,sourceButton){
  }
  return true;
 }
+function addBundleToCart(id,sourceButton){
+ if(cartRestoreFailed){showCartToast("No pudimos recuperar tu carrito global. Recarga el catálogo antes de agregar productos.");return false}
+ const bundle=bundles.find(item=>item.id===id);if(!bundle||!bundle.items?.length)return false;
+ if(bundle.items.some(item=>Number(item.variant_stock)<Number(item.quantity))){showCartToast("Este combo ya no tiene existencias suficientes.");return false}
+ const key="bundle:"+bundle.id,existing=cart.get(key),quantity=(existing?.quantity||0)+1;
+ const maxQuantity=Math.min(...bundle.items.map(item=>Math.floor(Number(item.variant_stock)/Math.max(1,Number(item.quantity)||1))));
+ if(quantity>maxQuantity){showCartToast("No hay existencias suficientes para agregar otro combo.");return false}
+ const originalPrice=bundle.items.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
+ cart.set(key,{key,bundle_id:bundle.id,store_id:bundle.store_id,store_name:cfg.storeName||catalogSettings.brand_name||"Concept by Lily",store_slug:cfg.storeSlug||null,name:bundle.name,price:Number(bundle.price),originalPrice,currency:bundle.currency||catalogSettings.currency_code||"NIO",quantity,stock:maxQuantity,bundle_items:bundle.items});
+ renderCart();showCartToast("¡"+bundle.name+" agregado al carrito!");
+ if(sourceButton){sourceButton.disabled=true;sourceButton.textContent="Combo agregado ✓";setTimeout(()=>{if(sourceButton.isConnected){sourceButton.disabled=false;sourceButton.textContent="Agregar combo al carrito · "+money(bundle.price,bundle.currency||"NIO")}},900)}
+ return true;
+}
 function cartTotalsByStore(items){
  const groups=new Map();
  for(const item of items){const id=item.store_id||cfg.storeId;const group=groups.get(id)||{name:item.store_name||cfg.storeName||"Concept by Lily",currency:item.currency||"NIO",total:0};group.total+=Number(item.price||0)*Number(item.quantity||0);groups.set(id,group);}
@@ -418,7 +435,7 @@ function renderCart(){
  items.forEach(item=>{const id=item.store_id||cfg.storeId;const group=grouped.get(id)||{name:item.store_name||cfg.storeName||"Concept by Lily",items:[]};group.items.push(item);grouped.set(id,group)});
  $("cartItems").innerHTML=[...grouped.entries()].map(([storeId,group])=>{
   const subtotal=group.items.reduce((sum,item)=>sum+item.price*item.quantity,0),currency=group.items[0]?.currency||"NIO";
-  return '<section class="global-cart-store" data-store-id="'+esc(storeId)+'"><h3>'+esc(group.name)+'</h3>'+group.items.map(i=>{const sub=i.price*i.quantity,a=Object.entries(i.attributes||{}).map(([k,v])=>esc(k)+": "+esc(v)).join(" · ");return '<div class="cart-item"><div><strong>'+esc(i.name)+'</strong>'+(a?'<small>'+a+'</small>':'')+'<small>'+i.quantity+' × '+(i.discounted?'<s>'+money(i.originalPrice,i.currency)+'</s> ':'')+money(i.price,i.currency)+' = '+money(sub,i.currency)+'</small></div><button class="remove-button" data-remove="'+esc(i.key)+'" aria-label="Quitar una unidad de '+esc(i.name)+'">−</button></div>'}).join("")+'<p class="global-cart-subtotal">Subtotal: '+money(subtotal,currency)+'</p></section>';
+  return '<section class="global-cart-store" data-store-id="'+esc(storeId)+'"><h3>'+esc(group.name)+'</h3>'+group.items.map(i=>{const sub=i.price*i.quantity;if(i.bundle_id){const details=(i.bundle_items||[]).map(component=>'<small>• '+esc(component.product_name)+' · '+esc(component.variant_label||"Variante")+' × '+Number(component.quantity||1)+'</small>').join("");return '<div class="cart-item cart-bundle-item"><div><strong>🎁 '+esc(i.name)+'</strong>'+details+'<small>'+i.quantity+' combo(s) · '+(i.originalPrice>i.price?'<s>'+money(i.originalPrice,i.currency)+'</s> ':'')+money(i.price,i.currency)+' c/u = '+money(sub,i.currency)+'</small></div><button class="remove-button" data-remove="'+esc(i.key)+'" aria-label="Quitar un combo '+esc(i.name)+'">−</button></div>'}const a=Object.entries(i.attributes||{}).map(([k,v])=>esc(k)+": "+esc(v)).join(" · ");return '<div class="cart-item"><div><strong>'+esc(i.name)+'</strong>'+(a?'<small>'+a+'</small>':'')+'<small>'+i.quantity+' × '+(i.discounted?'<s>'+money(i.originalPrice,i.currency)+'</s> ':'')+money(i.price,i.currency)+' = '+money(sub,i.currency)+'</small></div><button class="remove-button" data-remove="'+esc(i.key)+'" aria-label="Quitar una unidad de '+esc(i.name)+'">−</button></div>'}).join("")+'<p class="global-cart-subtotal">Subtotal: '+money(subtotal,currency)+'</p></section>';
  }).join("");
  const storeTotals=cartTotalsByStore(items);const completeTotal=storeTotals.reduce((sum,group)=>sum+group.total,0);const totalCurrency=storeTotals[0]?.currency||"NIO";$("total").textContent="Total completo: "+money(completeTotal,totalCurrency);
  $("cartItems").querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{const i=cart.get(b.dataset.remove);if(i.quantity>1)i.quantity--;else cart.delete(b.dataset.remove);renderCart();showCartToast("Carrito global actualizado.")});
@@ -434,8 +451,8 @@ let activeOrderRequestIds=new Map(),activeGlobalRequestId=null,registeredOrder=n
 async function registerOrder(e){
  e.preventDefault();const form=e.currentTarget,button=$("submitOrder"),message=$("checkoutMessage"),data=new FormData(form);button.disabled=true;button.textContent="Registrando…";message.textContent="";
  const items=[...cart.values()],customer={name:String(data.get("customer_name")).trim(),phone:String(data.get("customer_phone")).trim(),method:String(data.get("delivery_method")),payment:String(data.get("payment_method")||"cash"),address:String(data.get("delivery_address")||"").trim(),notes:String(data.get("customer_notes")||"").trim()};
- const orderItems=items.map(item=>({store_id:item.store_id||cfg.storeId,variant_id:item.variant_id,quantity:item.quantity}));
- if(orderItems.some(item=>!item.store_id||!item.variant_id)){message.textContent="Hay un producto sin tienda o variante de origen. Actualiza el catálogo y vuelve a intentarlo.";button.disabled=false;button.textContent="Reintentar";return;}
+ const orderItems=items.map(item=>item.bundle_id?({store_id:item.store_id||cfg.storeId,bundle_id:item.bundle_id,quantity:item.quantity}):({store_id:item.store_id||cfg.storeId,variant_id:item.variant_id,quantity:item.quantity}));
+ if(orderItems.some(item=>!item.store_id||(!item.variant_id&&!item.bundle_id))){message.textContent="Hay un artículo sin tienda, producto o combo de origen. Actualiza el catálogo y vuelve a intentarlo.";button.disabled=false;button.textContent="Reintentar";return;}
  try{
   activeGlobalRequestId=activeGlobalRequestId||crypto.randomUUID();saveCartDraft();
   const {data:result,error}=await supabase.rpc("create_global_public_order",{
@@ -448,7 +465,7 @@ async function registerOrder(e){
   if(!result?.global_order_id||!orders.length)throw new Error("El servidor no devolvió el pedido global completo.");
   registeredOrder={id:result.global_order_id,number:result.global_order_number};
   const currencyTotals=Object.entries(result.totals_by_currency||{}).map(([currency,total])=>money(total,currency)).join(" · ");
-  $("invoiceArea").innerHTML='<div class="invoice invoice-saved"><p class="invoice-kicker">COMPRA REGISTRADA</p><h2>Concept by Lily</h2><div class="invoice-order-number">Pedido global #'+esc(result.global_order_number)+'</div>'+orders.map(order=>'<section class="global-order-receipt"><h3>'+esc(order.store_name||"Tienda")+'</h3><div class="invoice-order-number">Pedido de tienda #'+esc(order.order_number)+'</div>'+order.items.map(item=>'<div class="invoice-line"><strong>'+esc(item.product_name||"Producto")+'</strong><small>Cantidad: '+Number(item.quantity)+' unidad'+(Number(item.quantity)===1?"":"es")+'</small><span>'+money(Number(item.unit_price)*Number(item.quantity),item.currency||order.currency)+'</span></div>').join("")+'<p class="store-subtotal">Subtotal de '+esc(order.store_name||"tienda")+': '+money(Number(order.total||0),order.currency||"NIO")+'</p></section>').join("")+'<hr><h2 class="invoice-total">Total completo: '+currencyTotals+'</h2></div>';
+  $("invoiceArea").innerHTML='<div class="invoice invoice-saved"><p class="invoice-kicker">COMPRA REGISTRADA</p><h2>Concept by Lily</h2><div class="invoice-order-number">Pedido global #'+esc(result.global_order_number)+'</div>'+orders.map(order=>'<section class="global-order-receipt"><h3>'+esc(order.store_name||"Tienda")+'</h3><div class="invoice-order-number">Pedido de tienda #'+esc(order.order_number)+'</div>'+order.items.map(item=>'<div class="invoice-line"><strong>'+esc(item.product_name||"Producto")+(item.bundle_name?' · '+esc(item.bundle_name):'')+'</strong><small>Cantidad: '+Number(item.quantity)+' unidad'+(Number(item.quantity)===1?"":"es")+(Number(item.bundle_discount||0)>0?' · Descuento del combo: -'+money(Number(item.bundle_discount),item.currency||order.currency):'')+'</small><span>'+(Number(item.original_unit_price||item.unit_price)*Number(item.quantity)>Number(item.line_total||Number(item.unit_price)*Number(item.quantity))?'<s>'+money(Number(item.original_unit_price||item.unit_price)*Number(item.quantity),item.currency||order.currency)+'</s> ':'')+money(Number(item.line_total||Number(item.unit_price)*Number(item.quantity)),item.currency||order.currency)+'</span></div>').join("")+'<p class="store-subtotal">Subtotal de '+esc(order.store_name||"tienda")+': '+money(Number(order.total||0),order.currency||"NIO")+'</p></section>').join("")+'<hr><h2 class="invoice-total">Total completo: '+currencyTotals+'</h2></div>';
   $("shareInvoice").hidden=false;$("shareInvoice").disabled=false;cart.clear();activeOrderRequestIds.clear();activeGlobalRequestId=null;renderCart();
  }catch(err){console.error(err);message.textContent=err.message||"No fue posible registrar la compra.";button.disabled=false;button.textContent="Reintentar registro";}
 }
@@ -672,7 +689,8 @@ async function load(){
    const items=bundleItems.filter(item=>item.bundle_id===bundle.id).map(item=>{
     const product=productById.get(item.product_id),selectedVariant=variantById.get(item.variant_id);
     const variantLabel=selectedVariant?Object.entries(selectedVariant.attributes||{}).map(([key,value])=>`${key}: ${value}`).join(" · "):"";
-    return {...item,product_name:product?.name||"Producto",variant_label:variantLabel,variant_stock:Number(selectedVariant?.stock||0)};
+    const pricingInfo=product&&selectedVariant?pricing(product,selectedVariant):{final:0,original:0};
+    return {...item,product_name:product?.name||"Producto",variant_label:variantLabel,variant_stock:Number(selectedVariant?.stock||0),unit_price:Number(pricingInfo.final||0),product,variant:selectedVariant};
    });
    const images=bundleImageRows.filter(row=>row.bundle_id===bundle.id).map(row=>imageById.get(row.product_image_id)).filter(Boolean);
    return {...bundle,category:cm.get(bundle.category_id),items,images};
