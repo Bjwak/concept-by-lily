@@ -50,6 +50,7 @@ async function restoreCartDraft(){
    const v=variantById.get(entry.variant_id),product=v&&productById.get(v.product_id),store=product&&storeById.get(product.store_id),quantity=Math.floor(Number(entry.quantity));
    if(!product||!v||!Number.isFinite(quantity)||quantity<1||Number(v.stock)<1){removed++;continue;}
    const available=Math.min(quantity,Math.max(0,Number(v.stock)-cartReservedVariantQuantity(v.id))),pInfo=pricing(product,v),key=product.id+":"+v.id,settings=settingsByStore.get(product.store_id)||{};
+   if(available<1){removed++;continue;}
    cart.set(key,{key,variant_id:v.id,product_id:product.id,store_id:product.store_id,store_name:store?.name||entry.store_name||"Concept by Lily",store_slug:store?.slug||entry.store_slug||null,name:product.name,price:Number(pInfo.final),originalPrice:Number(pInfo.original),discounted:pInfo.active,currency:settings.currency_code||product.currency||"NIO",attributes:attrs(v),quantity:available,stock:Number(v.stock)});
    restored+=available;if(available<quantity)removed++;
   }
