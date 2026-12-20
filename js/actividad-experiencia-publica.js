@@ -181,7 +181,10 @@ function renderProducts(){
  if(!products.length){section.hidden=true;return;}
  $("activityProductsTitle").textContent=config.product_headline||"Descubre las novedades de la tienda";
  $("activityProductsSubtitle").textContent=config.product_subtitle||"Productos seleccionados para ti.";
- const grid=$("activityProductsGrid");grid.replaceChildren();
+ const grid=$("activityProductsGrid");
+ const catalogLink=section.querySelector(".catalog-return");
+ if(catalogLink)grid.before(catalogLink);
+ grid.replaceChildren();
  for(const product of products){
   const card=document.createElement("article");card.className="activity-product";
   const image=storageImage(product.image_path);
