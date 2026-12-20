@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Participa en las actividades de este negocio y comparte la experiencia.">
+  <title>Actividades | Concept by Lily</title>
+  <link rel="stylesheet" href="../css/actividades-publicas.css?v=20261220-concept-tree-01">
+  <script type="module" src="../js/actividad-experiencia-publica.js?v=20261220-concept-tree-01"></script>
+</head>
+<body>
+  <header class="activities-header">
+    <a id="activityBackHome" class="activity-back" href="../">← Volver al inicio</a>
+    <a id="activityBrand" class="activity-brand" href="../">Concept by Lily</a>
+  </header>
+  <main class="activities-main">
+    <section id="activitiesListView">
+      <p class="activities-eyebrow">COMUNIDAD</p>
+      <h1>Actividades</h1>
+      <p class="activities-intro">Descubre las experiencias de este negocio.</p>
+      <p id="activitiesStatus" class="activities-status" role="status" aria-live="polite">Cargando actividades…</p>
+      <section id="publicActivitiesList" class="activities-list" aria-label="Actividades publicadas"></section>
+    </section>
+    <section id="activityExperienceView" hidden>
+      <p id="experienceEyebrow" class="activities-eyebrow">ACTIVIDAD ESPECIAL</p>
+      <h1 id="experienceTitle">Una experiencia para compartir</h1>
+      <p id="experienceSubtitle" class="activities-intro"></p><p id="experienceStatus" class="activities-status" role="status" aria-live="polite" hidden></p>
+      <p class="experience-byline">Una actividad de <strong id="experienceBusiness"></strong></p>
+      <img id="experienceCover" class="experience-cover" alt="" hidden>
+      <section id="experienceIntro" class="experience-intro">
+        <div class="tree-mark" aria-hidden="true">🎄</div>
+        <h2 id="treeTitle">Mi arbolito</h2>
+        <p id="createTreeDescription">Crea tu arbolito y compártelo con tus contactos.</p>
+      </section>
+      <section id="createTreePanel" class="experience-panel">
+        <h2>Crea tu propio arbolito</h2>
+        <p class="panel-copy">Personaliza tu espacio para recibir regalos.</p>
+        <form id="createTreeForm" class="activity-form">
+          <label for="treeName">¿Cómo te llamas?</label>
+          <input id="treeName" name="name" minlength="2" maxlength="80" autocomplete="name" required placeholder="Tu nombre">
+          <button id="createTreeSubmit" type="submit">Crear mi arbolito</button>
+        </form>
+      </section>
+      <section id="treePanel" class="experience-panel" hidden>
+        <div class="tree-heading"><div><p class="activities-eyebrow">ARBOLITO DE</p><h2 id="treeOwnerName"></h2></div><span id="giftCount" class="gift-count">0 regalos</span></div>
+        <div id="treeArtwork" class="tree-illustration" role="img" aria-label="Arbolito personalizado"></div>
+        <div class="tree-editor-tools">
+          <button id="editTreeToggle" class="secondary-action" type="button" hidden>Personalizar mi arbolito</button>
+          <form id="treeCustomizationForm" class="tree-customization-form" hidden>
+            <h3>Diseña tu arbolito</h3>
+            <label for="editTreeName">Nombre del arbolito</label>
+            <input id="editTreeName" name="display_name" minlength="2" maxlength="80" required>
+            <div class="tree-color-grid">
+              <label>Color del árbol<input id="treeColor" type="color" value="#2F6B4F"></label>
+              <label>Color de esferas<input id="ornamentColor" type="color" value="#D94F4F"></label>
+              <label>Color base de luces<input id="lightsColor" type="color" value="#F6D36B"></label>
+              <label>Fondo del escenario<input id="treeBackground" type="color" value="#F7F0E5"></label>
+            </div>
+            <label for="lightMode">Combinación de luces</label>
+            <select id="lightMode"><option value="multicolor">Multicolor navideño</option><option value="warm">Cálidas y doradas</option><option value="cool">Frías y brillantes</option><option value="rainbow">Arcoíris</option><option value="single">Un solo color personalizado</option></select>
+            <label for="lightShape">Forma de las luces</label>
+            <select id="lightShape"><option value="round">Bombillitos redondos</option><option value="star">Estrellas pequeñas</option><option value="diamond">Diamantes</option></select>
+            <label for="treeDecoration">Estilo de decoración</label>
+            <select id="treeDecoration"><option value="classic">Clásico</option><option value="minimal">Minimalista</option><option value="festive">Festivo</option></select>
+            <label for="treeTopper">Adorno superior</label>
+            <select id="treeTopper"><option value="star">Estrella</option><option value="bow">Lazo</option><option value="snowflake">Copo de nieve</option></select>
+            <div class="tree-customization-actions"><button id="saveTreeCustomization" type="submit">Guardar diseño</button><button id="cancelTreeCustomization" class="secondary-action" type="button">Cancelar</button></div>
+          </form>
+        </div>
+        <h3 id="giftPrompt">Déjale un regalo y un mensaje.</h3>
+        <form id="giftForm" class="activity-form">
+          <label for="senderName">Tu nombre</label><input id="senderName" name="sender_name" minlength="2" maxlength="80" required placeholder="¿Quién envía el regalo?">
+          <label for="giftType">Tipo de regalo</label>
+          <select id="giftType" name="gift_type"><option value="virtual">Regalo virtual 🎄</option><option value="product">Un producto del catálogo 🎁</option></select>
+          <div id="giftProductChoice" hidden><label for="giftProduct">Producto que quieres dedicar</label><select id="giftProduct" name="product_id" disabled><option value="">Selecciona un producto</option></select><p class="gift-form-hint">El producto se mostrará como dedicatoria en el arbolito. No genera una compra ni un pedido.</p></div>
+          <label for="giftMessage">Tu mensaje</label><textarea id="giftMessage" name="message" minlength="1" maxlength="500" required placeholder="Escribe un mensaje especial…"></textarea>
+          <button id="sendGift" type="submit">Enviar regalo 🎁</button>
+        </form>
+        <h3 class="gift-list-title">Regalos recibidos</h3><div id="giftList" class="gift-list"></div>
+        <div class="tree-actions"><button id="activityShare" class="secondary-action" type="button">Compartir este arbolito</button><a id="activityWhatsApp" class="secondary-action" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a><button id="inviteOwnTree" class="secondary-action" type="button" hidden>Crea tu propio arbolito</button></div>
+      </section>
+      <section id="activityProducts" class="activity-products" hidden>
+        <p class="activities-eyebrow">DE ESTE NEGOCIO</p><h2 id="activityProductsTitle">Descubre las novedades</h2><p id="activityProductsSubtitle"></p>
+        <div id="activityProductsGrid" class="activity-products-grid"></div>
+        <a class="catalog-return" href="../catalogo/index.html">Explorar el catálogo completo ↗</a>
+      </section>
+    </section>
+  </main>
+  <footer class="activities-footer"><span class="footer-brand">Concept by Lily</span><span>Una experiencia creada con Concept by Lily</span></footer>
+</body>
+</html>
