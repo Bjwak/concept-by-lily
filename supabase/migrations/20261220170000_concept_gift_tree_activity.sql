@@ -207,7 +207,7 @@ begin
  insert into public.concept_activity_participants(activity_id,parent_participant_id,display_name,share_token,owner_edit_token_hash)
  values(v_activity.id,case when v_parent.id is null then null else v_parent.id end,v_name,
   replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-',''),
-  encode(digest(convert_to(v_edit_token,'UTF8'),'sha256'),'hex'))
+  encode(extensions.digest(convert_to(v_edit_token,'UTF8'),'sha256'),'hex'))
  returning * into v_participant;
  insert into public.concept_activity_events(activity_id,participant_id,visitor_key,event_type)
  values(v_activity.id,v_participant.id,v_visitor,'participant_created');
@@ -292,7 +292,7 @@ begin
  then raise exception 'Has realizado demasiados cambios. Inténtalo más tarde.'; end if;
  select * into v_participant from public.concept_activity_participants
   where activity_id=v_activity.id and share_token=p_participant_token and is_active is true
-   and owner_edit_token_hash=encode(digest(convert_to(p_edit_token,'UTF8'),'sha256'),'hex') limit 1;
+   and owner_edit_token_hash=encode(extensions.digest(convert_to(p_edit_token,'UTF8'),'sha256'),'hex') limit 1;
  if not found then raise exception 'No tienes permiso para editar este arbolito. Abre el enlace desde el dispositivo donde lo creaste.'; end if;
  v_clean:=jsonb_build_object('tree_color',v_tree,'ornament_color',v_ornament,'lights_color',v_lights,
   'background_color',v_background,'decoration',v_decoration,'topper',v_topper,
@@ -422,7 +422,7 @@ begin
   for update;
  if not found then return null; end if;
  update public.concept_activity_participants
-  set owner_edit_token_hash=encode(digest(convert_to(v_edit_token,'UTF8'),'sha256'),'hex')
+  set owner_edit_token_hash=encode(extensions.digest(convert_to(v_edit_token,'UTF8'),'sha256'),'hex')
   where id=v_participant.id and owner_edit_token_hash is null;
  if not found then return null; end if;
  return v_edit_token;
