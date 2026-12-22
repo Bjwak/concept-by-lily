@@ -68,3 +68,10 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:"DM Sans",Ari
 .tree-3d-fallback{font-size:clamp(130px,25vw,220px);line-height:1.2;filter:drop-shadow(0 18px 14px rgba(22,39,28,.2))}
 @media(max-width:680px){.tree-illustration{min-height:330px}.tree-3d-canvas{height:330px}}
 @media(prefers-reduced-motion:reduce){.tree-3d-canvas{cursor:grab}}
+
+
+/* Recuperación del arbolito mediante identificador personal */
+.tree-lookup{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,#fff,#fcf5f7)}
+.tree-lookup-title{margin:0;font-weight:700;color:var(--ink)}.tree-lookup-copy{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.tree-lookup .activity-form{margin-top:12px}.tree-identifier-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:14px 0;padding:14px;border:1px dashed var(--accent);border-radius:12px;background:#fff8fb}
+.tree-identifier-panel>div{display:grid;gap:6px;min-width:0}.tree-identifier-label{color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.1em}.tree-identifier-panel code{overflow-wrap:anywhere;font-size:12px;color:var(--ink)}
