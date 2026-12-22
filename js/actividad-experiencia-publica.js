@@ -233,6 +233,8 @@ function renderTree(){
   giftProductSelect.disabled=$("giftType").value!=="product";
  }
  const ownToken=(()=>{try{return localStorage.getItem(ownTokenKey())||"";}catch{return "";}})();const isOwnTree=ownToken===recipientToken;
+ $("treeIdentifierPanel").hidden=!isOwnTree;
+ if(isOwnTree)$("treeIdentifier").textContent=recipientToken;
  $("giftForm").hidden=isOwnTree;$("inviteOwnTree").hidden=isOwnTree;const hasEditKey=(()=>{try{return !!localStorage.getItem(ownEditTokenKey());}catch{return false;}})();$("editTreeToggle").hidden=!(isOwnTree&&hasEditKey);if(isOwnTree&&!hasEditKey)claimLegacyTreeEditKey();
  $("treeCustomizationForm").hidden=true;
  $("activityShare").hidden=false;const wa=$("activityWhatsApp");if(wa){const shareText="Te comparto mi arbolito de "+business.businessName+". ¡Déjame un regalo! "+activityUrl(recipientToken);wa.href="https://wa.me/?text="+encodeURIComponent(shareText);wa.onclick=()=>track("share");}
@@ -307,7 +309,20 @@ function renderActivity(){
  const treeMark=document.querySelector(".tree-mark");if(treeMark)treeMark.hidden=!interactive;
  $("createTreePanel").hidden=!interactive;$("treePanel").hidden=true;
  if(!interactive){$("experienceIntro").hidden=false;return;}
+ const savedTreeToken=(()=>{try{return localStorage.getItem(ownTokenKey())||"";}catch{return "";}})();
+ if(!recipientToken&&savedTreeToken)$("treeLookupId").value=savedTreeToken;
  $("createTreeForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("createTreeSubmit");b.disabled=true;try{await createTree($("treeName").value.trim(),recipientToken||null);}catch(err){status(err.message||"No se pudo crear tu arbolito.",true);}finally{b.disabled=false;}});
+ $("retrieveTreeForm").addEventListener("submit",async e=>{
+  e.preventDefault();const b=$("retrieveTreeSubmit"),token=$("treeLookupId").value.trim();if(!token)return;
+  b.disabled=true;
+  try{await loadTree(token);history.replaceState({}, "", activityUrl(token));if(activity.config?.show_products_after_create!==false)renderProducts();status("Encontramos tu arbolito. Aquí puedes revisar tus regalos y personalizarlo desde tu dispositivo autorizado.");}
+  catch(err){status(err.message||"No encontramos un arbolito con ese identificador.",true);}
+  finally{b.disabled=false;}
+ });
+ $("copyTreeIdentifier").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(recipientToken);status("Identificador copiado. Guárdalo para volver a tu arbolito.");}
+  catch{status("No se pudo copiar automáticamente. Selecciona el identificador y cópialo manualmente.",true);}
+ });
  $("giftForm").addEventListener("submit",submitGift);
  $("giftType").addEventListener("change",()=>{const productMode=$("giftType").value==="product";$("giftProduct").disabled=!productMode;$("giftProduct").required=productMode;if(!productMode)$("giftProduct").value="";});
  $("editTreeToggle").addEventListener("click",()=>{fillTreeCustomizationForm();$("treeCustomizationForm").hidden=false;$("editTreeToggle").hidden=true;});
