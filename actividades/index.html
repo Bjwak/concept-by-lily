@@ -40,9 +40,22 @@
           <input id="treeName" name="name" minlength="2" maxlength="80" autocomplete="name" required placeholder="Tu nombre">
           <button id="createTreeSubmit" type="submit">Crear mi arbolito</button>
         </form>
+        <div class="tree-lookup">
+          <p class="tree-lookup-title">¿Ya tienes un arbolito?</p>
+          <p class="tree-lookup-copy">Ingresa el identificador que recibiste al crearlo para volver a verlo.</p>
+          <form id="retrieveTreeForm" class="activity-form">
+            <label for="treeLookupId">Identificador de Arbolito</label>
+            <input id="treeLookupId" name="tree_id" maxlength="128" autocomplete="off" spellcheck="false" required placeholder="Pega aquí tu identificador">
+            <button id="retrieveTreeSubmit" type="submit">Buscar mi arbolito</button>
+          </form>
+        </div>
       </section>
       <section id="treePanel" class="experience-panel" hidden>
         <div class="tree-heading"><div><p class="activities-eyebrow">ARBOLITO DE</p><h2 id="treeOwnerName"></h2></div><span id="giftCount" class="gift-count">0 regalos</span></div>
+        <div id="treeIdentifierPanel" class="tree-identifier-panel" hidden>
+          <div><span class="tree-identifier-label">TU IDENTIFICADOR DE ARBOLITO</span><code id="treeIdentifier"></code></div>
+          <button id="copyTreeIdentifier" class="secondary-action" type="button">Copiar identificador</button>
+        </div>
         <div id="treeArtwork" class="tree-illustration" role="img" aria-label="Arbolito personalizado"></div>
         <div class="tree-editor-tools">
           <button id="editTreeToggle" class="secondary-action" type="button" hidden>Personalizar mi arbolito</button>
