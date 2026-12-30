@@ -834,3 +834,50 @@ body.homepage-has-background .site-footer{
   .collections .collection-grid[data-template="three"] > .collection-card { border-radius: 9px !important; }
 }
 
+
+
+/* Mobile three-store layout: feature the first visible card and place the other two beneath it. */
+@media screen and (max-width: 760px) {
+  .collections .collection-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: auto !important;
+    gap: 10px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    aspect-ratio: auto !important;
+  }
+
+  .collections .collection-grid > .collection-card:first-child:nth-last-child(3) {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: 1.85 / 1 !important;
+  }
+
+  .collections .collection-grid > .collection-card:nth-child(2):nth-last-child(2),
+  .collections .collection-grid > .collection-card:nth-child(3):last-child {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: 1.42 / 1 !important;
+  }
+
+  .collections .collection-grid > .collection-card {
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: 12px !important;
+  }
+}
+@media screen and (max-width: 380px) {
+  .collections .collection-grid { gap: 7px !important; }
+  .collections .collection-grid > .collection-card { border-radius: 9px !important; }
+}
