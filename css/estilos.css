@@ -657,45 +657,48 @@ body.homepage-has-background .site-footer{
 }
 
 
-/* Mobile: preserve the three-store editorial mosaic instead of stacking cards. */
+/* Mobile: featured store first, supporting stores below in a two-column row. */
 @media (max-width:760px){
   body[data-page-template] .collections .collection-grid[data-template="three"]{
     display:grid!important;
     width:100%!important;
     max-width:none!important;
     min-width:0!important;
-    aspect-ratio:1.90/1!important;
-    grid-template-columns:minmax(0,1.235fr) minmax(0,1fr)!important;
-    grid-template-rows:repeat(2,minmax(0,1fr))!important;
-    grid-template-areas:"featured top" "featured bottom"!important;
+    height:auto!important;
+    aspect-ratio:1.08/1!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:minmax(0,1.65fr) minmax(0,1fr)!important;
+    grid-template-areas:"featured featured" "secondary-left secondary-right"!important;
     grid-auto-flow:row!important;
     gap:8px!important;
   }
   body[data-page-template] .collections .collection-grid[data-template="three"] .collection-card{
+    position:relative!important;
     width:100%!important;
     min-width:0!important;
     min-height:0!important;
     max-width:none!important;
     height:100%!important;
     margin:0!important;
-    padding:clamp(7px,2vw,12px)!important;
+    padding:clamp(8px,2.5vw,13px)!important;
     aspect-ratio:auto!important;
     border-radius:10px!important;
+    overflow:hidden!important;
   }
   body[data-page-template] .collections .collection-grid[data-template="three"] .collection-beauty{
     grid-area:featured!important;
   }
   body[data-page-template] .collections .collection-grid[data-template="three"] .collection-woman{
-    grid-area:top!important;
+    grid-area:secondary-left!important;
   }
   body[data-page-template] .collections .collection-grid[data-template="three"] .collection-man{
-    grid-area:bottom!important;
+    grid-area:secondary-right!important;
   }
   body[data-page-template] .collections .collection-grid[data-template="three"] .card-number{
     display:none!important;
   }
   body[data-page-template] .collections .collection-grid[data-template="three"] .card-title{
-    font-size:clamp(10px,2.7vw,15px)!important;
+    font-size:clamp(11px,3vw,16px)!important;
     line-height:1.12!important;
     overflow-wrap:anywhere!important;
   }
@@ -704,7 +707,15 @@ body.homepage-has-background .site-footer{
   }
 }
 @media(max-width:380px){
-  body[data-page-template] .collections .collection-grid[data-template="three"]{gap:6px!important}
-  body[data-page-template] .collections .collection-grid[data-template="three"] .collection-card{padding:6px!important;border-radius:8px!important}
-  body[data-page-template] .collections .collection-grid[data-template="three"] .card-title{font-size:10px!important}
+  body[data-page-template] .collections .collection-grid[data-template="three"]{
+    aspect-ratio:1/1.02!important;
+    gap:6px!important;
+  }
+  body[data-page-template] .collections .collection-grid[data-template="three"] .collection-card{
+    padding:6px!important;
+    border-radius:8px!important;
+  }
+  body[data-page-template] .collections .collection-grid[data-template="three"] .card-title{
+    font-size:10px!important;
+  }
 }
