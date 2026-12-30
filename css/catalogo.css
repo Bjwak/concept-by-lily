@@ -1472,3 +1472,29 @@ body{font-family:'DM Sans',Arial,sans-serif;background:radial-gradient(ellipse a
  .quick-view-variants .value-options,
  .quick-view-variants .color-options{gap:9px}
 }
+
+
+/* Mobile catalog: reserve a dedicated top lane for the fixed Back and Cart controls.
+   The store switcher remains sticky, but starts below those controls so it cannot
+   slide underneath them on devices with different viewport heights. */
+@media screen and (max-width: 760px) {
+  .store-switcher {
+    top: calc(env(safe-area-inset-top, 0px) + 62px) !important;
+    z-index: 80 !important;
+  }
+
+  .back-home,
+  .floating-cart {
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    min-height: 42px;
+    box-sizing: border-box;
+  }
+
+  .back-home {
+    left: max(11px, env(safe-area-inset-left, 0px) + 8px) !important;
+  }
+
+  .floating-cart {
+    right: max(14px, env(safe-area-inset-right, 0px) + 8px) !important;
+  }
+}
