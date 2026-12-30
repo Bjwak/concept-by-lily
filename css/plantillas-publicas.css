@@ -337,3 +337,40 @@ body[data-page-template="restaurant"] .collection-card .card-action, body[data-p
   body[data-page-template="fashion"] .fashion-collections .collection-card:first-child { grid-row:auto; min-height:240px; }
   .home-welcome-band, .restaurant-feature-strip { justify-content:center; text-align:center; }
 }
+
+
+/* Production: make social destinations instantly recognizable and easier to tap. */
+body:not([data-page-template="restaurant"]) .site-footer .social-links a[data-social="facebook"],
+body[data-page-template="restaurant"] .site-footer .social-links a[data-social="facebook"]{
+  background:#1877F2!important;border:1px solid #1877F2!important;color:#fff!important;
+}
+.site-footer .social-links a[data-social="instagram"]{
+  background:linear-gradient(135deg,#833AB4 0%,#C13584 45%,#E1306C 72%,#FCAF45 100%)!important;
+  border:1px solid #C13584!important;color:#fff!important;
+}
+.site-footer .social-links a[data-social="whatsapp"]{
+  background:#25D366!important;border:1px solid #25D366!important;color:#fff!important;
+}
+.site-footer .social-links a[data-social]{
+  min-height:46px!important;min-width:142px;padding:12px 20px!important;
+  border-radius:12px!important;gap:10px!important;font-size:13px!important;
+  font-weight:750!important;letter-spacing:.15px!important;
+  box-shadow:0 5px 14px rgba(35,24,30,.12)!important;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease!important;
+}
+.site-footer .social-links a[data-social] svg{width:20px!important;height:20px!important;fill:currentColor!important}
+.site-footer .social-links a[data-social]:hover{
+  color:#fff!important;filter:brightness(.92) saturate(1.08)!important;
+  transform:translateY(-3px)!important;box-shadow:0 9px 20px rgba(35,24,30,.18)!important;
+}
+/* Keep the closing message as its own visual panel, separate from the footer. */
+main>.closing{
+  margin:0 0 38px!important;
+  border-radius:28px!important;
+  overflow:hidden;
+}
+@media(max-width:640px){
+  main>.closing{margin-bottom:26px!important;border-radius:22px!important}
+  .site-footer .social-links{gap:10px!important}
+  .site-footer .social-links a[data-social]{min-width:0;flex:1 1 140px}
+}
