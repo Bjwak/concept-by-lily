@@ -771,3 +771,66 @@ body.homepage-has-background .site-footer{
   .collections .collection-grid{gap:7px!important}
   .collections .collection-grid > .collection-card{border-radius:9px!important}
 }
+
+/* Corrección definitiva del mosaico móvil de tres tiendas.
+   Las tarjetas públicas se generan dinámicamente y usan data-layout-position,
+   no las clases antiguas collection-beauty / collection-woman / collection-man. */
+@media screen and (max-width: 760px) {
+  .collections .collection-grid[data-template="three"] {
+    display: grid !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    grid-template-areas:
+      "featured featured"
+      "secondary-left secondary-right" !important;
+    grid-auto-flow: row !important;
+    gap: 10px !important;
+  }
+
+  .collections .collection-grid[data-template="three"] > .collection-card[data-layout-position="left"] {
+    grid-area: featured !important;
+    aspect-ratio: 1.85 / 1 !important;
+  }
+
+  .collections .collection-grid[data-template="three"] > .collection-card[data-layout-position="right_top"] {
+    grid-area: secondary-left !important;
+    aspect-ratio: 1.42 / 1 !important;
+  }
+
+  .collections .collection-grid[data-template="three"] > .collection-card[data-layout-position="right_bottom"] {
+    grid-area: secondary-right !important;
+    aspect-ratio: 1.42 / 1 !important;
+  }
+
+  .collections .collection-grid[data-template="three"] > .collection-card {
+    display: flex !important;
+    position: relative !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: 12px !important;
+  }
+
+  .collections .collection-grid[data-template="three"] > .collection-card .card-title {
+    font-size: clamp(12px, 3.2vw, 17px) !important;
+    line-height: 1.12 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .collections .collection-grid[data-template="three"] { gap: 7px !important; }
+  .collections .collection-grid[data-template="three"] > .collection-card { border-radius: 9px !important; }
+}
+
